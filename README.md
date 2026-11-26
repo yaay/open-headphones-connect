@@ -19,12 +19,13 @@ for Nothing and CMF earbuds and headphones too. Not made by or affiliated with S
 
 <a href="https://apps.microsoft.com/detail/9NXQ80TSQD95?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" width="200"></a>
 
-Windows 11, 64-bit. The Microsoft Store version installs without warnings and keeps itself up
-to date.
+Windows 11, on PCs with Intel, AMD or ARM processors. The Microsoft Store version installs
+without warnings and keeps itself up to date.
 
-Or get the installer from the [latest release](https://github.com/yaay/open-headphones-connect/releases/latest);
-no administrator rights needed. It is not code-signed, so Windows shows "Windows protected your
-PC" the first time: choose *More info*, then *Run anyway*.
+Or get the installer from the [latest release](https://github.com/yaay/open-headphones-connect/releases/latest):
+`x64` for Intel and AMD processors, `arm64` for ARM. No administrator rights needed. It is not
+code-signed, so Windows shows "Windows protected your PC" the first time: choose *More info*,
+then *Run anyway*.
 
 Pair the headphones in Windows first. The app then lives in the notification area: left-click
 its icon for the panel, right-click to quit.

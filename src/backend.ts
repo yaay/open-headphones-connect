@@ -257,7 +257,7 @@ function simulate(): Backend & { sim: Simulator } {
     lowBatteryAlert: true,
     finish: "black",
     startWithWindows: false,
-    version: "0.2.1",
+    version: "0.2.2",
   };
   let nonce = 0;
   const stateHandlers = new Set<(s: Snapshot) => void>();

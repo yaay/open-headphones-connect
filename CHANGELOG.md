@@ -15,6 +15,13 @@ Notable changes to Open Headphones Connect, newest first.
   paired with the Mac. Pair finds them, pairs and connects; "Offer to Pair New Headphones" in the
   menu turns it off. Tried with a WH-1000XM3.
 
+## 0.2.2 (2026-11-29)
+
+- Windows on ARM: the app now comes as a native build for ARM PCs, as an installer (`arm64`) and
+  in the Microsoft Store. It starts and shows the connect card on an ARM machine, but has not
+  been tried there with real headphones yet.
+- Windows: the app now shares its headphone logic with the Mac app. What it does is unchanged.
+
 ## 0.2.1 (2026-11-21)
 
 - ULT WEAR: the equalizer now works. Its messages carry an ULT mode that the app did not read, so
