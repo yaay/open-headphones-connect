@@ -5,6 +5,7 @@
 pub mod bluetooth;
 pub mod flyout;
 pub mod logger;
+pub mod pairing;
 pub mod report;
 pub mod settings;
 pub mod startup;
@@ -93,6 +94,8 @@ struct AppState {
     ui: Mutex<Ui>,
     alerts: Mutex<Alerts>,
     tray_shown: Mutex<Option<(tray::Icon, bool, u32)>>,
+    /// Showing made-up headphones, with Bluetooth left alone.
+    demo: bool,
 }
 
 fn main_window(app: &AppHandle) -> Option<WebviewWindow> {
@@ -279,11 +282,41 @@ fn get_settings(app: AppHandle, state: State<AppState>) -> SettingsView {
 }
 
 #[tauri::command]
-fn update_settings(state: State<AppState>, settings: Settings) {
+fn update_settings(state: State<AppState>, pairing: State<pairing::Pairing>, settings: Settings) {
     let mut stored = state.settings.lock().unwrap();
     // The shortcut is switched by `set_noise_shortcut`, which can fail.
     *stored = Settings { noise_shortcut: stored.noise_shortcut, ..settings };
     stored.save(&state.settings_path);
+    pairing.set_wanted(stored.offer_pairing && !state.demo);
+}
+
+// ----- offers to pair headphones nearby --------------------------------------
+
+/// The offer changed. A new one brings the card up; the page takes it from
+/// there, the card going on as the connect card once they are paired.
+fn on_pairing(app: &AppHandle, offer: Option<pairing::View>, fresh: bool) {
+    let _ = app.emit("pairing", &offer);
+    if fresh {
+        request_show(app, Mode::Card, false);
+    }
+}
+
+#[tauri::command]
+fn pairing_offer(pairing: State<pairing::Pairing>) -> Option<pairing::View> {
+    pairing.view()
+}
+
+#[tauri::command]
+fn pair_now(pairing: State<pairing::Pairing>) {
+    pairing.pair_now();
+}
+
+/// The user closed the offer: these headphones are left alone until the app
+/// is started again.
+#[tauri::command]
+fn decline_pairing(app: AppHandle, pairing: State<pairing::Pairing>) {
+    pairing.not_now();
+    let _ = app.emit("pairing", None::<pairing::View>);
 }
 
 #[tauri::command]
@@ -615,6 +648,8 @@ pub fn run() {
     let demo = args.iter().position(|arg| arg == "--demo").map(|at| {
         args.get(at + 1).filter(|name| !name.starts_with("--")).cloned().unwrap_or_else(|| "WH-1000XM5".into())
     });
+    // `--offer NAME` shows the card that offers to pair headphones, for made-up ones.
+    let offer = args.iter().position(|arg| arg == "--offer").and_then(|at| args.get(at + 1)).cloned();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -640,6 +675,9 @@ pub fn run() {
             set_noise_shortcut,
             diagnostics,
             headset_command,
+            pairing_offer,
+            pair_now,
+            decline_pairing,
             get_accent,
             set_noise,
             set_eq_preset,
@@ -692,6 +730,7 @@ pub fn run() {
                 }),
                 alerts: Mutex::new(Alerts { low_battery_sent: false }),
                 tray_shown: Mutex::new(None),
+                demo: demo.is_some(),
             });
 
             build_tray(&handle)?;
@@ -711,6 +750,24 @@ pub fn run() {
                 }
                 None => session::spawn(bluetooth::Windows, on_change),
             });
+
+            // Listening for headphones in pairing mode. Not with made-up
+            // headphones, which leave Bluetooth alone.
+            let state = app.state::<AppState>();
+            let listening = state.settings.lock().unwrap().offer_pairing && !state.demo;
+            let (for_card, for_snapshot) = (handle.clone(), handle.clone());
+            let offers = pairing::Pairing::start(
+                listening,
+                pairing::Hooks {
+                    changed: Box::new(move |view, fresh| on_pairing(&for_card, view, fresh)),
+                    session: app.state::<session::Handle>().inner().clone(),
+                    snapshot: Box::new(move || for_snapshot.state::<AppState>().snapshot.lock().unwrap().clone()),
+                },
+            );
+            if let Some(name) = offer.clone() {
+                offers.preview(name);
+            }
+            app.manage(offers);
 
             if !launched_at_login {
                 request_show(&handle, Mode::Panel, false);

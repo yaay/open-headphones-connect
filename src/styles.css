@@ -619,6 +619,29 @@ rect.hp-rim {
   width: 30px;
   height: 17.5px;
 }
+/* Headphones nearby that are not paired yet: what to say, and a Pair button. */
+.card-offer {
+  gap: 10px;
+  padding: 0 20px;
+}
+.card-offer .card-status {
+  text-align: center;
+}
+.card-pair {
+  min-width: 148px;
+}
+/* Busy, not unavailable: it keeps its colour around the spinner. */
+.card-pair:disabled {
+  background: var(--accent);
+  cursor: default;
+}
+.card-in .card-pair {
+  animation: rise 360ms var(--ease-out) 1020ms both;
+}
+.card-in .card-offer .card-status {
+  animation: rise 360ms var(--ease-out) 900ms both;
+}
+
 /* Earbuds: a battery for each bud and one for the case, side by side. */
 .card-batteries {
   display: flex;

@@ -54,12 +54,15 @@ export function Button(props: {
   accent?: boolean;
   disabled?: boolean;
   busy?: boolean;
+  /** What the button is called where it shows no words: busy, with only its spinner. */
+  label?: string;
   className?: string;
 }) {
   return (
     <button
       type="button"
       className={`button ${props.accent ? "button-accent" : ""} ${props.className ?? ""}`}
+      aria-label={props.label}
       disabled={props.disabled || props.busy}
       onClick={props.onClick}
     >

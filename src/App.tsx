@@ -7,6 +7,7 @@ import {
   EMPTY_SNAPSHOT,
   headsetOf,
   type Accent,
+  type PairingOffer,
   type SettingsView,
   type ShowRequest,
   type Snapshot,
@@ -17,6 +18,7 @@ const DEFAULT_SETTINGS: SettingsView = {
   lowBatteryAlert: true,
   finish: "black",
   noiseShortcut: false,
+  offerPairing: true,
   startWithWindows: false,
   version: "",
 };
@@ -40,10 +42,14 @@ export function App() {
   const surface = useRef<HTMLDivElement>(null);
   // What the card is about to show, for the effect that waits on its 3D model.
   const shownOnCard = useRef<Snapshot>(EMPTY_SNAPSHOT);
+  // Headphones nearby that could be paired, which the card offers instead.
+  const [pairing, setPairing] = useState<PairingOffer | null>(null);
+  const offeredOnCard = useRef<PairingOffer | null>(null);
 
   useEffect(() => {
     const state = backend.getState();
     state.then(setSnapshot);
+    backend.getPairing().then(setPairing);
     backend.getSettings().then(async (loaded) => {
       setSettings(loaded);
       // Get the 3D headphones ready before they are first needed. (Not in the
@@ -55,6 +61,7 @@ export function App() {
     backend.getAccent().then(setAccent);
     const stops = [
       backend.onState(setSnapshot),
+      backend.onPairing(setPairing),
       backend.onShow((next) => {
         // Settings may have changed since the page loaded (another launch).
         backend.getSettings().then(setSettings);
@@ -81,7 +88,8 @@ export function App() {
     if (request.mode === "card") {
       // The card waits for its 3D headphones, but not for ever.
       const patience = new Promise((resolve) => setTimeout(resolve, 4000));
-      void Promise.race([prepareHeadphones3D(settings.finish, headsetOf(shownOnCard.current)), patience]).then(present);
+      const headset = offeredOnCard.current?.name ?? headsetOf(shownOnCard.current);
+      void Promise.race([prepareHeadphones3D(settings.finish, headset), patience]).then(present);
     } else {
       present();
     }
@@ -109,6 +117,13 @@ export function App() {
     : undefined;
   const cardSnapshot = request?.preview && snapshot.phase !== "connected" ? SAMPLE : snapshot;
   shownOnCard.current = cardSnapshot;
+  // A preview from settings shows the connect card, whatever is on offer. So
+  // do the offered headphones once they are connected: they are paired then,
+  // a moment before the offer is withdrawn.
+  const plain = (name: string | null) => (name ?? "").trim().replace(/^LE_/, "").toLowerCase();
+  const paired = pairing !== null && snapshot.phase === "connected" && plain(snapshot.deviceName) === plain(pairing.name);
+  const offer = request?.preview || paired ? null : pairing;
+  offeredOnCard.current = offer;
 
   // Browser-only: `?model=black&yaw=-0.5` shows the 3D model large and still.
   const inspect = backend.simulated ? new URLSearchParams(location.search) : null;
@@ -133,7 +148,13 @@ export function App() {
       {simulator && <SimulatorBar />}
       <div ref={surface} className="surface">
         {request?.mode === "card" && (
-          <Card key={request.nonce} snapshot={cardSnapshot} finish={settings.finish} visible={visible} />
+          <Card
+            key={request.nonce}
+            snapshot={cardSnapshot}
+            offer={offer}
+            finish={settings.finish}
+            visible={visible}
+          />
         )}
         {request?.mode === "panel" && (
           <Panel
@@ -164,6 +185,8 @@ function SimulatorBar() {
     ["Disconnected", () => (sim.set({ ...off, phase: "disconnected" }), sim.show("panel"))],
     ["Not paired", () => (sim.set({ ...EMPTY_SNAPSHOT, phase: "no_device" }), sim.show("panel"))],
     ["Bluetooth off", () => (sim.set({ ...EMPTY_SNAPSHOT, phase: "bluetooth_off" }), sim.show("panel"))],
+    ["Offer to pair", () => sim.offer("WH-1000XM4")],
+    ["Pairing fails", () => sim.offer("WH-1000XM5 fail")],
   ];
   useEffect(() => {
     // Deferred so the app's own listeners (registered in a parent effect,

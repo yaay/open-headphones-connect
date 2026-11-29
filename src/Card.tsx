@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { backend } from "./backend";
-import { BatteryGlyph, Glyph, IconButton } from "./controls";
+import { BatteryGlyph, Button, Glyph, IconButton } from "./controls";
 import { Headphones, useCountUp } from "./Headphones";
 import { Headphones3D } from "./Headphones3D";
-import { headlineBattery, headsetOf, type Battery, type Finish, type Snapshot } from "./types";
+import {
+  headlineBattery,
+  headsetOf,
+  type Battery,
+  type Finish,
+  type PairingOffer,
+  type Snapshot,
+} from "./types";
 
 const STAY_MS = 7000;
 const LEAVE_MS = 160;
@@ -48,13 +55,40 @@ function CardBattery(props: { battery: Battery; slot?: keyof typeof SLOT_NAME; e
   );
 }
 
+/** What the card says and offers while headphones nearby are waiting to be paired. */
+function OfferDetails({ offer }: { offer: PairingOffer }) {
+  const working = offer.stage === "working";
+  const failed = offer.stage === "failed";
+  const says = working
+    ? (offer.message ?? "Pairing…")
+    : failed
+      ? (offer.message ?? "Pairing didn't work.")
+      : "Not paired with this PC";
+  return (
+    <div className="card-details card-offer">
+      <p className="card-status" role={failed ? "alert" : "status"}>
+        {says}
+      </p>
+      {/* The button keeps its place while the pairing is under way, with the spinner in it. */}
+      <Button accent busy={working} label={working ? "Pairing" : undefined} className="card-pair" onClick={backend.pairNow}>
+        {working ? null : failed ? "Try again" : "Pair"}
+      </Button>
+    </div>
+  );
+}
+
 /**
  * The card that slides up when the headphones connect: their name, a 3D
  * model that spins into place, then the battery level and noise mode.
+ *
+ * With an `offer` it is the card for headphones in pairing mode nearby, not
+ * yet paired with this PC: their name and model, and a Pair button. Once
+ * they are paired and connected it goes on as the connect card.
  */
-export function Card(props: { snapshot: Snapshot; finish: Finish; visible: boolean }) {
+export function Card(props: { snapshot: Snapshot; offer?: PairingOffer | null; finish: Finish; visible: boolean }) {
   const { snapshot, finish, visible } = props;
-  const battery = headlineBattery(snapshot);
+  const offer = props.offer ?? null;
+  const battery = offer ? null : headlineBattery(snapshot);
   // Earbuds have a battery each and one in the case: all of them, side by side.
   const { single, left, right, case: charger } = snapshot.battery;
   const slots = single
@@ -73,8 +107,10 @@ export function Card(props: { snapshot: Snapshot; finish: Finish; visible: boole
   };
 
   // Stay for a few seconds, longer if the pointer is resting on the card.
+  // An offer stays until it is answered or withdrawn.
+  const offered = offer !== null;
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || offered) return;
     let timer: ReturnType<typeof setTimeout>;
     const arm = (delay: number) => {
       timer = setTimeout(() => {
@@ -84,30 +120,43 @@ export function Card(props: { snapshot: Snapshot; finish: Finish; visible: boole
     };
     arm(STAY_MS);
     return () => clearTimeout(timer);
-  }, [visible]);
+  }, [visible, offered]);
+
+  // The offer ended while the card was up. Paired: they are connected by now
+  // and the card goes on as the connect card. Otherwise they left pairing
+  // mode, and the card leaves too.
+  const hadOffer = useRef(offered);
+  const connected = snapshot.phase === "connected";
+  useEffect(() => {
+    if (hadOffer.current && !offered && !connected) leave(() => backend.dismiss());
+    hadOffer.current = offered;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offered]);
+
+  // Closing an offer turns it down.
+  const close = () => {
+    if (offered) backend.declinePairing();
+    leave(() => backend.dismiss());
+  };
 
   return (
     <div
       className={`card ${visible ? "card-in" : ""} ${leaving ? "card-leaving" : ""}`}
-      role="button"
+      // The connect card opens the controls when pressed; an offer has its own button.
+      role={offered ? undefined : "button"}
       tabIndex={0}
-      title="Open controls"
+      title={offered ? undefined : "Open controls"}
       onPointerEnter={() => (hovering.current = true)}
       onPointerLeave={() => (hovering.current = false)}
-      onClick={() => backend.openPanel()}
+      onClick={offered ? undefined : () => backend.openPanel()}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") backend.openPanel();
-        if (event.key === "Escape") backend.dismiss();
+        if (!offered && (event.key === "Enter" || event.key === " ")) backend.openPanel();
+        if (event.key === "Escape") close();
       }}
     >
-      <IconButton
-        glyph="close"
-        label="Close"
-        className="card-close"
-        onClick={() => leave(() => backend.dismiss())}
-      />
+      <IconButton glyph="close" label="Close" className="card-close" onClick={close} />
 
-      <h1 className="card-name">{snapshot.deviceName ?? "Sony headphones"}</h1>
+      <h1 className="card-name">{offer ? offer.name : (snapshot.deviceName ?? "Sony headphones")}</h1>
 
       <div className="card-stage">
         {flat ? (
@@ -123,7 +172,7 @@ export function Card(props: { snapshot: Snapshot; finish: Finish; visible: boole
           <Headphones3D
             className="card-model"
             finish={finish}
-            headset={headsetOf(snapshot)}
+            headset={offer ? offer.name : headsetOf(snapshot)}
             play={visible}
             onUnavailable={() => setFlat(true)}
           />
@@ -131,21 +180,25 @@ export function Card(props: { snapshot: Snapshot; finish: Finish; visible: boole
         <div className="card-shadow" />
       </div>
 
-      <div className="card-details">
-        {slots.length > 0 ? (
-          <div className="card-batteries">
-            {slots.map(({ slot, level }) => (
-              <CardBattery key={slot} battery={level} slot={slot} entrance={visible} />
-            ))}
-          </div>
-        ) : (
-          battery && <CardBattery battery={battery} entrance={visible} />
-        )}
-        <p className="card-status">
-          <Glyph name="bluetooth" className="card-status-glyph" />
-          {status(snapshot)}
-        </p>
-      </div>
+      {offer ? (
+        <OfferDetails offer={offer} />
+      ) : (
+        <div className="card-details">
+          {slots.length > 0 ? (
+            <div className="card-batteries">
+              {slots.map(({ slot, level }) => (
+                <CardBattery key={slot} battery={level} slot={slot} entrance={visible} />
+              ))}
+            </div>
+          ) : (
+            battery && <CardBattery battery={battery} entrance={visible} />
+          )}
+          <p className="card-status">
+            <Glyph name="bluetooth" className="card-status-glyph" />
+            {status(snapshot)}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

@@ -61,8 +61,9 @@ icon for the panel.
 - **A keyboard shortcut** that switches the noise mode from anywhere: Ctrl+Alt+A on Windows,
   ⌥⌘A on the Mac
 - **One-click connect / disconnect**, power off, and starting at login
-- **Pairing from a card** (Mac): supported headphones in pairing mode nearby, not yet paired
-  with the Mac, get a card with a Pair button, as AirPods do
+- **Pairing from a card**: supported headphones in pairing mode nearby, not yet paired with
+  your computer, get a card with a Pair button, as AirPods do (on Windows from the version
+  after 0.3.0)
 
 ## Supported headphones
 

@@ -139,6 +139,17 @@ export interface Settings {
   finish: Finish;
   /** Ctrl+Alt+A from anywhere switches between noise cancelling and ambient sound. */
   noiseShortcut: boolean;
+  /** Offer to pair supported headphones that are in pairing mode nearby. */
+  offerPairing: boolean;
+}
+
+/** Headphones nearby, in pairing mode and not yet paired with this PC. */
+export interface PairingOffer {
+  /** What the headphones call themselves. */
+  name: string;
+  stage: "offered" | "working" | "failed";
+  /** What is going on while working, or what went wrong. */
+  message: string | null;
 }
 
 export interface SettingsView extends Settings {

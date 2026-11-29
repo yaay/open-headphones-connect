@@ -375,8 +375,11 @@ starts again. "Offer to Pair New Headphones" in the ⋯ menu turns the offers of
 - `macos/run.sh probe scan 20` and `probe inquire 8` show what the app would hear and find.
 
 Not tried: Swift Pair headphones, Nothing's and CMF's (their Fast Pair ids are from an app's
-tables), and headphones that announce nothing, which are never noticed. Not done: Windows, which
-shows its own Swift Pair notification.
+tables), and headphones that announce nothing, which are never noticed.
+
+The Windows app has the same card, for Sony headphones (`src-tauri/src/pairing.rs`). There a
+WH-1000XM3's announcement arrives with only a shortened name, "WH", so its model id names it;
+the search found it within two seconds of the click.
 
 ## Packaging
 
