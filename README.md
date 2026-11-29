@@ -64,9 +64,6 @@ icon for the panel.
 - **Pairing from a card** (Mac): supported headphones in pairing mode nearby, not yet paired
   with the Mac, get a card with a Pair button, as AirPods do
 
-On Windows, the NC Optimizer, the custom button, the devices and the shortcut arrive with the
-version after 0.2.2.
-
 ## Supported headphones
 
 | Headphones | Status | Notes |

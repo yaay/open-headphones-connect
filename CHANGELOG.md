@@ -4,6 +4,19 @@ Notable changes to Open Headphones Connect, newest first.
 
 ## Unreleased
 
+- Mac: Nothing and CMF earbuds and headphones (Ear, Headphone (1), CMF Buds and others): battery
+  for each earbud and the case, noise cancelling with its strength (high, mid, low, adaptive),
+  transparency, EQ presets, in-ear detection and low-latency mode. Not yet tried on real
+  hardware; reports welcome.
+- Mac: the connect card and the panel show each model's own picture where the app has one: 3D
+  models of the CMF Buds Pro 2 (lid open, buds out) and the Nothing Headphone (1), and a clip of
+  the CMF Headphone Pro.
+- Mac: a card offers to pair supported headphones that are in pairing mode nearby and not yet
+  paired with the Mac. Pair finds them, pairs and connects; "Offer to Pair New Headphones" in the
+  menu turns it off. Tried with a WH-1000XM3.
+
+## 0.3.0 (2026-11-29)
+
 - Windows: the NC Optimizer of the WH-1000XM3 and XM4, under noise control. It asks before a
   run, since a run plays test tones.
 - Windows: choosing what the custom button, or a tap on an earbud, does, in the headphone
@@ -15,16 +28,6 @@ Notable changes to Open Headphones Connect, newest first.
 - Windows: the connect card shows the battery of each earbud and of the case.
 - Windows: Power off asks first, and the settings have a problem report to copy, which leaves
   out names and addresses.
-- Mac: Nothing and CMF earbuds and headphones (Ear, Headphone (1), CMF Buds and others): battery
-  for each earbud and the case, noise cancelling with its strength (high, mid, low, adaptive),
-  transparency, EQ presets, in-ear detection and low-latency mode. Not yet tried on real
-  hardware; reports welcome.
-- Mac: the connect card and the panel show each model's own picture where the app has one: 3D
-  models of the CMF Buds Pro 2 (lid open, buds out) and the Nothing Headphone (1), and a clip of
-  the CMF Headphone Pro.
-- Mac: a card offers to pair supported headphones that are in pairing mode nearby and not yet
-  paired with the Mac. Pair finds them, pairs and connects; "Offer to Pair New Headphones" in the
-  menu turns it off. Tried with a WH-1000XM3.
 
 ## 0.2.2 (2026-11-29)
 

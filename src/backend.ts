@@ -319,7 +319,7 @@ function simulate(): Backend & { sim: Simulator } {
     finish: "black",
     noiseShortcut: false,
     startWithWindows: false,
-    version: "0.2.2",
+    version: "0.3.0",
   };
   let nonce = 0;
   let optimizerSteps: Array<ReturnType<typeof setTimeout>> = [];
