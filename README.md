@@ -49,9 +49,9 @@ icon for the panel.
 - **Equalizer** and the headphones' own settings: DSEE, Speak-to-Chat, touch panel, connecting
   to two devices, voice guidance, automatic power-off
 - **NC Optimizer**, **the custom button** and **the devices** your headphones are connected to,
-  with switching between them (Mac)
-- **One-click connect / disconnect**, and starting at login; on the Mac, ⌥⌘A switches the
-  noise mode from anywhere
+  with switching between them
+- **One-click connect / disconnect**, and starting at login; a keyboard shortcut switches the
+  noise mode from anywhere (Ctrl+Alt+A on Windows, ⌥⌘A on the Mac)
 - **Pairing from a card** (Mac): supported headphones in pairing mode nearby, not yet paired
   with the Mac, get a card with a Pair button, as AirPods do
 

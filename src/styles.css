@@ -619,6 +619,21 @@ rect.hp-rim {
   width: 30px;
   height: 17.5px;
 }
+/* Earbuds: a battery for each bud and one for the case, side by side. */
+.card-batteries {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.card-battery-slot {
+  gap: 6px;
+  font-size: 15px;
+  line-height: 24px;
+}
+.card-battery-slot .battery {
+  width: 24px;
+  height: 14px;
+}
 .card-charging {
   font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
   font-size: 12px;
@@ -841,6 +856,105 @@ rect.hp-rim {
 }
 .setting-row .select {
   min-width: 148px;
+}
+
+/* A question asked in place before something that cannot be taken back. */
+.prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: hp-fade 180ms ease-out;
+}
+.prompt-title {
+  font-weight: 600;
+}
+.prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+.prompt-actions .button {
+  min-width: 96px;
+}
+
+.optimizer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--layer-stroke);
+}
+.optimizer .setting-row .button {
+  flex: none;
+  min-width: 96px;
+}
+
+.devices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  animation: hp-fade 180ms ease-out;
+}
+.device {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.device .button {
+  flex: none;
+  min-width: 96px;
+}
+.device-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.device-pick:hover {
+  background: var(--subtle-hover);
+}
+.device-pick:active {
+  background: var(--subtle-press);
+}
+.device-what .toggle-text {
+  flex: 1;
+  min-width: 0;
+}
+.device-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--fill);
+  font-size: 14px;
+}
+.device-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.device-playing {
+  flex: none;
+  font-size: 14px;
+  color: var(--accent);
+}
+.device-away .device-name {
+  color: var(--text-2);
 }
 
 .ambient {

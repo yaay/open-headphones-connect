@@ -9,14 +9,18 @@ import {
   EQ_PRESET_LABEL,
   NOISE_LABEL,
   SWITCH_INFO,
+  assignmentLabel,
   frequencyLabel,
   headlineBattery,
   headsetOf,
+  jobLabel,
   type Battery,
   type EqState,
   type Finish,
   type NoiseMode,
   type NoiseState,
+  type Optimizer,
+  type PairedDevice,
   type SettingsView,
   type Snapshot,
 } from "./types";
@@ -210,21 +214,56 @@ function Body({ snapshot }: { snapshot: Snapshot }) {
           {snapshot.noise && <NoiseControl snapshot={snapshot} noise={snapshot.noise} />}
           <Playback snapshot={snapshot} />
           {snapshot.eq && <Equalizer eq={snapshot.eq} snapshot={snapshot} />}
+          <Devices snapshot={snapshot} />
           <HeadphoneSettings snapshot={snapshot} />
-          <footer className="footer">
-            <Button onClick={backend.disconnect} busy={snapshot.pending === "disconnecting"}>
-              Disconnect
-            </Button>
-            {snapshot.canPowerOff && (
-              <Button onClick={backend.powerOff}>
-                <Glyph name="power" />
-                Power off
-              </Button>
-            )}
-          </footer>
+          <Footer snapshot={snapshot} />
         </>
       );
   }
+}
+
+/**
+ * Disconnect and power off. Switching the headphones off cannot be undone
+ * from here, so it is asked first.
+ */
+function Footer({ snapshot }: { snapshot: Snapshot }) {
+  const [asking, setAsking] = useState(false);
+
+  if (asking) {
+    return (
+      <section className="section prompt" role="alertdialog" aria-labelledby="power-off-title">
+        <p id="power-off-title" className="prompt-title">
+          Power off the headphones?
+        </p>
+        <p className="hint">Turn them on again with their power button.</p>
+        <div className="prompt-actions">
+          <Button onClick={() => setAsking(false)}>Cancel</Button>
+          <Button
+            accent
+            onClick={() => {
+              setAsking(false);
+              backend.powerOff();
+            }}
+          >
+            Power off
+          </Button>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <footer className="footer">
+      <Button onClick={backend.disconnect} busy={snapshot.pending === "disconnecting"}>
+        Disconnect
+      </Button>
+      {snapshot.canPowerOff && (
+        <Button onClick={() => setAsking(true)}>
+          <Glyph name="power" />
+          Power off
+        </Button>
+      )}
+    </footer>
+  );
 }
 
 const TILE_LABEL: Record<NoiseMode, string> = {
@@ -289,7 +328,155 @@ function NoiseControl({ snapshot, noise }: { snapshot: Snapshot; noise: NoiseSta
           )}
         </div>
       )}
+      {snapshot.optimizer && <OptimizerRow optimizer={snapshot.optimizer} />}
     </section>
+  );
+}
+
+function optimizerStatus(optimizer: Optimizer): string {
+  switch (optimizer.phase) {
+    case "measuring_fit":
+      return "Measuring how they sit…";
+    case "measuring_pressure":
+      return "Measuring the air pressure…";
+    case "optimizing":
+      return "Optimizing…";
+  }
+  const pressure = optimizer.pressure === null ? "" : ` at ${optimizer.pressure / 10} atm`;
+  if (optimizer.phase === "finished") return `Optimized${pressure}`;
+  if (!optimizer.available) return "Not available right now";
+  return pressure ? `Last optimized${pressure}` : "Tunes noise cancelling to you";
+}
+
+/**
+ * The NC Optimizer: what it last measured, and a run of it. A run plays tones
+ * in the wearer's ears, so it takes a second press, on Start, to begin one.
+ */
+function OptimizerRow({ optimizer }: { optimizer: Optimizer }) {
+  const [asking, setAsking] = useState(false);
+  const running = optimizer.phase !== "idle" && optimizer.phase !== "finished";
+  const ranBefore = optimizer.phase === "finished" || optimizer.fitMeasured;
+  const duration = optimizer.seconds > 0 ? ` for about ${optimizer.seconds} seconds` : "";
+
+  return (
+    <div className="optimizer">
+      <div className="setting-row">
+        <span className="toggle-text">
+          <span>NC Optimizer</span>
+          <span className="hint" role="status">
+            {optimizerStatus(optimizer)}
+          </span>
+        </span>
+        {running ? (
+          <Button onClick={backend.cancelOptimizer}>
+            <span className="ring" aria-hidden="true" />
+            Cancel
+          </Button>
+        ) : (
+          !asking && (
+            <Button disabled={!optimizer.available} onClick={() => setAsking(true)}>
+              {ranBefore ? "Run again" : "Optimize"}
+            </Button>
+          )
+        )}
+      </div>
+      {asking && !running && (
+        <div className="prompt">
+          <p>Wear the headphones as you normally do. They play test tones{duration}.</p>
+          <div className="prompt-actions">
+            <Button onClick={() => setAsking(false)}>Not now</Button>
+            <Button
+              accent
+              onClick={() => {
+                setAsking(false);
+                backend.startOptimizer();
+              }}
+            >
+              Start
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const DEVICE_GLYPH = { computer: "computer", phone: "phone", other: "device" } as const;
+
+/**
+ * The devices the headphones are paired with. One that is connected can be
+ * given the sound by pressing its row. Closed until asked for.
+ */
+function Devices({ snapshot }: { snapshot: Snapshot }) {
+  const [open, setOpen] = useState(() => localStorage.getItem("devices-open") === "1");
+  if (snapshot.devices.length === 0) return null;
+
+  const toggle = () => {
+    localStorage.setItem("devices-open", open ? "0" : "1");
+    setOpen(!open);
+  };
+  // Those in use first, in the headphones' own order otherwise.
+  const ordered = [...snapshot.devices.filter((d) => d.connected), ...snapshot.devices.filter((d) => !d.connected)];
+
+  return (
+    <section className="section" aria-labelledby="devices-title">
+      <div className="section-row">
+        <h2 id="devices-title" className="section-title">
+          Devices
+        </h2>
+        <IconButton
+          glyph={open ? "chevronUp" : "chevronDown"}
+          label={open ? "Hide devices" : "Show devices"}
+          onClick={toggle}
+        />
+      </div>
+      {open && (
+        <ul className="devices">
+          {ordered.map((device) => (
+            <DeviceRow key={device.address} device={device} canSelect={snapshot.canSelectSource} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function DeviceRow({ device, canSelect }: { device: PairedDevice; canSelect: boolean }) {
+  const name = device.name || device.address;
+  const selectable = device.connected && !device.source && canSelect;
+  const what = (
+    <>
+      <span className="device-icon">
+        <Glyph name={DEVICE_GLYPH[device.kind]} />
+      </span>
+      <span className="toggle-text">
+        <span className="device-name">{name}</span>
+        {device.source && <span className="hint">Playing from this device</span>}
+      </span>
+      {device.source && <Glyph name="volume" className="device-playing" />}
+    </>
+  );
+
+  return (
+    <li className={`device ${device.connected ? "" : "device-away"}`}>
+      {selectable ? (
+        <button
+          type="button"
+          className="device-what device-pick"
+          title={`Play sound from ${name}`}
+          onClick={() => backend.selectSource(device.address)}
+        >
+          {what}
+        </button>
+      ) : (
+        <div className="device-what">{what}</div>
+      )}
+      {device.connected ? (
+        <Button onClick={() => backend.disconnectDevice(device.address)}>Disconnect</Button>
+      ) : (
+        <Button onClick={() => backend.connectDevice(device.address)}>Connect</Button>
+      )}
+    </li>
   );
 }
 
@@ -331,9 +518,9 @@ function Playback({ snapshot }: { snapshot: Snapshot }) {
 /** Settings stored in the headphones themselves. Closed until asked for. */
 function HeadphoneSettings({ snapshot }: { snapshot: Snapshot }) {
   const [open, setOpen] = useState(() => localStorage.getItem("headphone-settings-open") === "1");
-  const { switches, autoPowerOff, autoPowerOffOptions } = snapshot;
+  const { switches, autoPowerOff, autoPowerOffOptions, assignments } = snapshot;
   const powerOff = autoPowerOff !== null && autoPowerOffOptions.length > 0;
-  if (switches.length === 0 && !powerOff) return null;
+  if (switches.length === 0 && !powerOff && assignments.length === 0) return null;
 
   const toggle = () => {
     localStorage.setItem("headphone-settings-open", open ? "0" : "1");
@@ -354,6 +541,29 @@ function HeadphoneSettings({ snapshot }: { snapshot: Snapshot }) {
       </div>
       {open && (
         <div className="settings-list">
+          {assignments.map((assignment) => (
+            <label key={assignment.key} className="setting-row">
+              <span className="toggle-text">
+                <span>{assignmentLabel(assignment)}</span>
+                <span className="hint">{assignment.button ? "What pressing it does" : "What tapping it does"}</span>
+              </span>
+              <select
+                className="select"
+                value={assignment.function}
+                onChange={(event) => backend.setAssignment(assignment.key, event.currentTarget.value)}
+              >
+                {/* A job the headphones have it on that they did not list. */}
+                {!assignment.options.includes(assignment.function) && (
+                  <option value={assignment.function}>{jobLabel(assignment.function)}</option>
+                )}
+                {assignment.options.map((job) => (
+                  <option key={job} value={job}>
+                    {jobLabel(job)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
           {switches.map(({ id, on }) => (
             <Toggle
               key={id}
@@ -494,6 +704,8 @@ function SettingsPage(props: {
   const { settings, onSettings } = props;
   const [error, setError] = useState<string | null>(null);
 
+  const [copied, setCopied] = useState(false);
+
   const save = (patch: Partial<SettingsView>) => {
     const next = { ...settings, ...patch };
     onSettings(next);
@@ -501,6 +713,7 @@ function SettingsPage(props: {
       showConnectCard: next.showConnectCard,
       lowBatteryAlert: next.lowBatteryAlert,
       finish: next.finish,
+      noiseShortcut: next.noiseShortcut,
     });
   };
 
@@ -511,6 +724,28 @@ function SettingsPage(props: {
       onSettings({ ...settings, startWithWindows: !enabled });
       setError(String(reason));
     });
+  };
+
+  // Another program may already have the shortcut; then it stays off, with the reason shown.
+  const setShortcut = (enabled: boolean) => {
+    setError(null);
+    onSettings({ ...settings, noiseShortcut: enabled });
+    backend.setNoiseShortcut(enabled).catch((reason) => {
+      onSettings({ ...settings, noiseShortcut: !enabled });
+      setError(String(reason));
+    });
+  };
+
+  const copyReport = () => {
+    setError(null);
+    backend
+      .diagnostics()
+      .then((text) => navigator.clipboard.writeText(text))
+      .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      })
+      .catch((reason) => setError(`The report could not be copied. ${String(reason)}`));
   };
 
   return (
@@ -536,6 +771,12 @@ function SettingsPage(props: {
           label="Warn when the battery reaches 20%"
           checked={settings.lowBatteryAlert}
           onChange={(lowBatteryAlert) => save({ lowBatteryAlert })}
+        />
+        <Toggle
+          label="Switch noise mode with Ctrl+Alt+A"
+          hint="Between noise cancelling and ambient sound, from anywhere"
+          checked={settings.noiseShortcut}
+          onChange={setShortcut}
         />
         {error && (
           <p className="notice" role="alert">
@@ -564,6 +805,19 @@ function SettingsPage(props: {
               </button>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="report-title">
+        <div className="setting-row">
+          <span className="toggle-text">
+            <span id="report-title">Problem report</span>
+            <span className="hint">What the app knows about your headphones, without names or addresses</span>
+          </span>
+          <Button onClick={copyReport}>
+            <Glyph name={copied ? "check" : "copy"} />
+            {copied ? "Copied" : "Copy"}
+          </Button>
         </div>
       </section>
 

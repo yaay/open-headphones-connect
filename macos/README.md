@@ -189,8 +189,8 @@ Every control shows what the session reports and sends a command when changed; t
 shows a change at once, so nothing is kept in the panel itself. A slider or fader follows the
 pointer while it is dragged and the headset otherwise.
 
-Three things beyond what the Windows panel has, all of them in `core`, so that it can have
-them too:
+Three things the Windows panel did not have at first, all of them in `core`, which is how it
+came to have them too:
 
 - **The NC Optimizer** of the WH-1000XM3 and XM4 (`Command::StartOptimizer`, the snapshot's
   `optimizer`). A run plays tones in the wearer's ears, so the panel asks before starting one.
@@ -250,7 +250,6 @@ Left out on purpose: volume and playback, which a Mac has its own controls for. 
 - A warning when the battery runs low.
 - Trying the app's own settings: they are built, not yet used. Opening at login may want the
   app in Applications and signed with a certificate.
-- The same three additions in the Windows panel.
 - At first launch the menu-bar item does not respond until the permission question is
   answered: the first IOBluetooth call happens on the main thread.
 

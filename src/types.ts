@@ -46,6 +46,41 @@ export interface SwitchState {
   on: boolean;
 }
 
+/**
+ * The NC Optimizer of the WH-1000XM3 and XM4: a run in which the headphones
+ * play test tones and tune noise cancelling to the wearer and the air pressure.
+ */
+export interface Optimizer {
+  phase: "idle" | "measuring_fit" | "measuring_pressure" | "optimizing" | "finished";
+  /** False while the headphones will not start a run. */
+  available: boolean;
+  /** About how long a run takes; 0 where the headphones did not say. */
+  seconds: number;
+  fitMeasured: boolean;
+  /** The air pressure last measured, in tenths of an atmosphere. */
+  pressure: number | null;
+}
+
+/** A button or touch surface whose job can be chosen. */
+export interface Assignment {
+  key: string;
+  /** A button to press, as against a surface to tap. */
+  button: boolean;
+  /** What it does now, and everything it can be given to do. */
+  function: string;
+  options: string[];
+}
+
+/** A device the headphones are paired with. */
+export interface PairedDevice {
+  address: string;
+  name: string;
+  kind: "computer" | "phone" | "other";
+  connected: boolean;
+  /** Whether the sound is this device's right now. */
+  source: boolean;
+}
+
 export interface Snapshot {
   phase: Phase;
   /** The name Windows knows the headphones by. */
@@ -83,6 +118,13 @@ export interface Snapshot {
   /** The automatic power-off choice in effect, and the choices on offer. */
   autoPowerOff: number | null;
   autoPowerOffOptions: number[];
+  /** Null on headphones without an NC Optimizer. */
+  optimizer: Optimizer | null;
+  assignments: Assignment[];
+  /** The devices the headphones are paired with, where they say. */
+  devices: PairedDevice[];
+  /** Whether the sound can be moved from one connected device to another. */
+  canSelectSource: boolean;
   pending: "connecting_audio" | "disconnecting" | null;
   notice: string | null;
   /** Goes up each time the headset connects afresh. */
@@ -95,6 +137,8 @@ export interface Settings {
   showConnectCard: boolean;
   lowBatteryAlert: boolean;
   finish: Finish;
+  /** Ctrl+Alt+A from anywhere switches between noise cancelling and ambient sound. */
+  noiseShortcut: boolean;
 }
 
 export interface SettingsView extends Settings {
@@ -166,6 +210,10 @@ export const EMPTY_SNAPSHOT: Snapshot = {
   switches: [],
   autoPowerOff: null,
   autoPowerOffOptions: [],
+  optimizer: null,
+  assignments: [],
+  devices: [],
+  canSelectSource: false,
   pending: null,
   notice: null,
   connections: 0,
@@ -215,6 +263,49 @@ export const SWITCH_INFO: Record<SwitchId, { label: string; hint: string }> = {
   sidetone: { label: "Hear your voice on calls", hint: "Plays your own voice back while you talk" },
   voice_guidance: { label: "Voice guidance", hint: "Spoken prompts for power, battery and pairing" },
 };
+
+/** What to call a button or touch surface whose job can be chosen. */
+export function assignmentLabel(assignment: Assignment): string {
+  switch (assignment.key) {
+    case "custom":
+      return "Custom button";
+    case "nc_amb":
+      return "NC/AMBIENT button";
+    case "c":
+      return "C button";
+    case "left":
+      return assignment.button ? "Left button" : "Left earbud";
+    case "right":
+      return assignment.button ? "Right button" : "Right earbud";
+    default:
+      return assignment.key;
+  }
+}
+
+const JOB_LABEL: Record<string, string> = {
+  noise_control: "Noise control",
+  volume: "Volume",
+  playback: "Playback",
+  tracks: "Skipping tracks",
+  voice_assistant: "Voice assistant",
+  google_assistant: "Google Assistant",
+  amazon_alexa: "Amazon Alexa",
+  tencent_xiaowei: "Tencent Xiaowei",
+  quick_access: "Quick Access",
+  teams: "Microsoft Teams",
+  noise_control_and_quick_access: "Noise control and Quick Access",
+  noise_control_and_microphone: "Noise control and microphone",
+  listening_mode_and_quick_access: "Listening mode and Quick Access",
+  noise_control_and_listening_mode: "Noise control and listening mode",
+  none: "Nothing",
+};
+
+/** What to call a job a button can have. One the app does not know keeps its own name. */
+export function jobLabel(job: string): string {
+  if (JOB_LABEL[job]) return JOB_LABEL[job];
+  const words = job.split("_").join(" ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /** Sony's equalizer presets, by the id the headphones use for each. */
 export const EQ_PRESET_LABEL: Record<number, string> = {

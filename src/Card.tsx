@@ -3,7 +3,7 @@ import { backend } from "./backend";
 import { BatteryGlyph, Glyph, IconButton } from "./controls";
 import { Headphones, useCountUp } from "./Headphones";
 import { Headphones3D } from "./Headphones3D";
-import { headlineBattery, headsetOf, type Finish, type Snapshot } from "./types";
+import { headlineBattery, headsetOf, type Battery, type Finish, type Snapshot } from "./types";
 
 const STAY_MS = 7000;
 const LEAVE_MS = 160;
@@ -26,6 +26,28 @@ function status(snapshot: Snapshot): string {
   }
 }
 
+const SLOT_NAME = { L: "Left", R: "Right", Case: "Case" } as const;
+
+/** One battery's level, which counts up from nothing as the card arrives. */
+function CardBattery(props: { battery: Battery; slot?: keyof typeof SLOT_NAME; entrance: boolean }) {
+  const { battery, slot } = props;
+  const percent = useCountUp(battery.level, props.entrance);
+  if (percent === null) return null;
+  return (
+    <p
+      className={`card-battery ${slot ? "card-battery-slot" : ""}`}
+      aria-label={`${slot ? `${SLOT_NAME[slot]} battery` : "Battery"} ${battery.level}%${battery.charging ? ", charging" : ""}`}
+    >
+      <BatteryGlyph battery={{ ...battery, level: percent }} />
+      <span>
+        {slot ? `${slot} ` : ""}
+        {percent}%
+      </span>
+      {battery.charging && !slot && <span className="card-charging">Charging</span>}
+    </p>
+  );
+}
+
 /**
  * The card that slides up when the headphones connect: their name, a 3D
  * model that spins into place, then the battery level and noise mode.
@@ -33,7 +55,13 @@ function status(snapshot: Snapshot): string {
 export function Card(props: { snapshot: Snapshot; finish: Finish; visible: boolean }) {
   const { snapshot, finish, visible } = props;
   const battery = headlineBattery(snapshot);
-  const percent = useCountUp(battery?.level ?? null, visible);
+  // Earbuds have a battery each and one in the case: all of them, side by side.
+  const { single, left, right, case: charger } = snapshot.battery;
+  const slots = single
+    ? []
+    : ([["L", left], ["R", right], ["Case", charger]] as const).flatMap(([slot, level]) =>
+        level ? [{ slot, level }] : [],
+      );
   const [leaving, setLeaving] = useState(false);
   // Falls back to the flat drawing where 3D is not available.
   const [flat, setFlat] = useState(false);
@@ -104,12 +132,14 @@ export function Card(props: { snapshot: Snapshot; finish: Finish; visible: boole
       </div>
 
       <div className="card-details">
-        {battery && percent !== null && (
-          <p className="card-battery" aria-label={`Battery ${battery.level}%`}>
-            <BatteryGlyph battery={{ ...battery, level: percent }} />
-            <span>{percent}%</span>
-            {battery.charging && <span className="card-charging">Charging</span>}
-          </p>
+        {slots.length > 0 ? (
+          <div className="card-batteries">
+            {slots.map(({ slot, level }) => (
+              <CardBattery key={slot} battery={level} slot={slot} entrance={visible} />
+            ))}
+          </div>
+        ) : (
+          battery && <CardBattery battery={battery} entrance={visible} />
         )}
         <p className="card-status">
           <Glyph name="bluetooth" className="card-status-glyph" />
