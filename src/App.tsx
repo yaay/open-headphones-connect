@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS: SettingsView = {
   showConnectCard: true,
   lowBatteryAlert: true,
   finish: "black",
+  noiseShortcut: false,
   startWithWindows: false,
   version: "",
 };

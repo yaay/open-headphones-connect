@@ -5,6 +5,7 @@
 pub mod bluetooth;
 pub mod flyout;
 pub mod logger;
+pub mod report;
 pub mod settings;
 pub mod startup;
 pub mod tray;
@@ -23,6 +24,7 @@ use tauri::menu::MenuBuilder;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tauri_plugin_notification::NotificationExt;
 use windows::UI::ViewManagement::{UIColorType, UISettings};
 
@@ -278,13 +280,77 @@ fn get_settings(app: AppHandle, state: State<AppState>) -> SettingsView {
 
 #[tauri::command]
 fn update_settings(state: State<AppState>, settings: Settings) {
-    settings.save(&state.settings_path);
-    *state.settings.lock().unwrap() = settings;
+    let mut stored = state.settings.lock().unwrap();
+    // The shortcut is switched by `set_noise_shortcut`, which can fail.
+    *stored = Settings { noise_shortcut: stored.noise_shortcut, ..settings };
+    stored.save(&state.settings_path);
 }
 
 #[tauri::command]
 fn set_start_with_windows(app: AppHandle, enabled: bool) -> Result<(), String> {
     startup::set(&app, enabled)
+}
+
+// ----- the keyboard shortcut -------------------------------------------------
+
+/// Ctrl+Alt+A, the counterpart of the Mac app's ⌥⌘A.
+fn noise_shortcut() -> Shortcut {
+    Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyA)
+}
+
+/// Takes the shortcut or gives it up. Taking it fails when another program
+/// already has it.
+fn apply_noise_shortcut(app: &AppHandle, enabled: bool) -> Result<(), String> {
+    let shortcuts = app.global_shortcut();
+    let key = noise_shortcut();
+    match (enabled, shortcuts.is_registered(key)) {
+        (true, false) => shortcuts
+            .register(key)
+            .map_err(|e| format!("Ctrl+Alt+A is not free: another program may be using it. ({e})")),
+        (false, true) => shortcuts.unregister(key).map_err(|e| e.to_string()),
+        _ => Ok(()),
+    }
+}
+
+#[tauri::command]
+fn set_noise_shortcut(app: AppHandle, state: State<AppState>, enabled: bool) -> Result<(), String> {
+    apply_noise_shortcut(&app, enabled)?;
+    let mut stored = state.settings.lock().unwrap();
+    stored.noise_shortcut = enabled;
+    stored.save(&state.settings_path);
+    Ok(())
+}
+
+/// What the shortcut asks for: ambient sound when noise cancelling is on,
+/// noise cancelling otherwise. `None` where the headset does not have both.
+fn toggled_noise(snapshot: &Snapshot) -> Option<NoiseState> {
+    let noise = snapshot.noise?;
+    let has = |mode| snapshot.noise_modes.contains(&mode);
+    if snapshot.phase != Phase::Connected || !has(NoiseMode::NoiseCancelling) || !has(NoiseMode::Ambient) {
+        return None;
+    }
+    let mode = if noise.mode == NoiseMode::NoiseCancelling { NoiseMode::Ambient } else { NoiseMode::NoiseCancelling };
+    Some(NoiseState { mode, ..noise })
+}
+
+fn toggle_noise(app: &AppHandle) {
+    let snapshot = app.state::<AppState>().snapshot.lock().unwrap().clone();
+    if let Some(next) = toggled_noise(&snapshot) {
+        app.state::<session::Handle>().send(Command::SetNoise(next));
+    }
+}
+
+/// What the app knows about the headphones, for a problem report.
+#[tauri::command]
+fn diagnostics(state: State<AppState>) -> String {
+    let about = format!(
+        "{APP_NAME} {} ({}, {}), {}",
+        env!("CARGO_PKG_VERSION"),
+        if cfg!(target_arch = "aarch64") { "ARM64" } else { "x64" },
+        if startup::packaged() { "Microsoft Store" } else { "installer" },
+        report::windows_version(),
+    );
+    report::report(&state.snapshot.lock().unwrap(), &about)
 }
 
 #[derive(Serialize)]
@@ -344,6 +410,14 @@ fn set_switch(session: State<session::Handle>, id: Switch, on: bool) {
 #[tauri::command]
 fn set_auto_power_off(session: State<session::Handle>, choice: u8) {
     session.send(Command::SetAutoPowerOff(choice));
+}
+
+/// Everything else the headset can be asked, in the session's own words:
+/// `"start_optimizer"`, `{"set_assignment": {…}}`, `{"select_source": "…"}`.
+/// The Mac app sends the same.
+#[tauri::command]
+fn headset_command(session: State<session::Handle>, command: Command) {
+    session.send(command);
 }
 
 #[tauri::command]
@@ -549,11 +623,23 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec!["--autostart"])))
         .plugin(tauri_plugin_notification::init())
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == ShortcutState::Pressed {
+                        toggle_noise(app);
+                    }
+                })
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
             get_state,
             get_settings,
             update_settings,
             set_start_with_windows,
+            set_noise_shortcut,
+            diagnostics,
+            headset_command,
             get_accent,
             set_noise,
             set_eq_preset,
@@ -609,6 +695,12 @@ pub fn run() {
             });
 
             build_tray(&handle)?;
+
+            if app.state::<AppState>().settings.lock().unwrap().noise_shortcut {
+                if let Err(reason) = apply_noise_shortcut(&handle, true) {
+                    crate::log!("{reason}");
+                }
+            }
 
             let for_session = handle.clone();
             let on_change = move |snapshot: &Snapshot| on_snapshot(&for_session, snapshot);
@@ -714,6 +806,31 @@ mod tests {
         assert_eq!(tooltip(&snapshot), "WH-1000XM3\nBattery 80%\nNoise cancelling");
         let off = Snapshot { phase: Phase::Disconnected, device_name: Some("WH-1000XM3".into()), ..Snapshot::default() };
         assert_eq!(tooltip(&off), "WH-1000XM3\nNot connected");
+    }
+
+    #[test]
+    fn the_shortcut_switches_between_cancelling_and_ambient() {
+        let with = |mode, modes: &[NoiseMode]| Snapshot {
+            phase: Phase::Connected,
+            noise: Some(NoiseState { mode, ambient_level: 12, focus_on_voice: true }),
+            noise_modes: modes.to_vec(),
+            ..Snapshot::default()
+        };
+        let all = [NoiseMode::NoiseCancelling, NoiseMode::Wind, NoiseMode::Ambient, NoiseMode::Off];
+        let to = |snapshot: &Snapshot| toggled_noise(snapshot).map(|noise| noise.mode);
+
+        assert_eq!(to(&with(NoiseMode::NoiseCancelling, &all)), Some(NoiseMode::Ambient));
+        assert_eq!(to(&with(NoiseMode::Ambient, &all)), Some(NoiseMode::NoiseCancelling));
+        // From anything else it goes to noise cancelling, as on the Mac.
+        assert_eq!(to(&with(NoiseMode::Off, &all)), Some(NoiseMode::NoiseCancelling));
+        assert_eq!(to(&with(NoiseMode::Wind, &all)), Some(NoiseMode::NoiseCancelling));
+        // The level and the voice setting are left as they were.
+        let kept = toggled_noise(&with(NoiseMode::Ambient, &all)).unwrap();
+        assert_eq!((kept.ambient_level, kept.focus_on_voice), (12, true));
+        // Nothing to switch between, or nothing connected.
+        assert_eq!(to(&with(NoiseMode::Ambient, &[NoiseMode::Ambient, NoiseMode::Off])), None);
+        assert_eq!(to(&Snapshot { phase: Phase::Disconnected, ..with(NoiseMode::Ambient, &all) }), None);
+        assert_eq!(to(&Snapshot::default()), None);
     }
 
     #[test]

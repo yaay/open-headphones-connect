@@ -12,6 +12,7 @@ import {
   type Mode,
   type ModelSettings,
   type NoiseMode,
+  type Optimizer,
   type Settings,
   type SettingsView,
   type SwitchId,
@@ -37,6 +38,10 @@ export interface Backend {
   getSettings(): Promise<SettingsView>;
   updateSettings(settings: Settings): void;
   setStartWithWindows(enabled: boolean): Promise<void>;
+  /** Takes or gives up Ctrl+Alt+A. Fails when another program has it. */
+  setNoiseShortcut(enabled: boolean): Promise<void>;
+  /** What the app knows about the headphones, as text for a problem report. */
+  diagnostics(): Promise<string>;
   getAccent(): Promise<Accent | null>;
   /** Writes a line to the app's log file. */
   note(message: string): void;
@@ -51,6 +56,15 @@ export interface Backend {
   transport(control: Transport): void;
   setSwitch(id: SwitchId, on: boolean): void;
   setAutoPowerOff(choice: number): void;
+  startOptimizer(): void;
+  cancelOptimizer(): void;
+  /** Gives a button or touch surface one of the jobs it offers. */
+  setAssignment(key: string, job: string): void;
+  /** Has the headphones connect to, or let go of, a device they are paired with. */
+  connectDevice(address: string): void;
+  disconnectDevice(address: string): void;
+  /** Has the headphones play the sound of this connected device. */
+  selectSource(address: string): void;
   connect(): void;
   disconnect(): void;
   powerOff(): void;
@@ -81,6 +95,10 @@ function parseModelSettings(text: string | null): ModelSettings {
 const fire = (command: string, args?: Record<string, unknown>) =>
   void invoke(command, args).catch((error) => console.error(command, error));
 
+// The newer requests go to the headset in the session's own words, the same
+// ones the Mac app sends: "start_optimizer", { select_source: "AA:BB:…" }.
+const ask = (command: string | Record<string, unknown>) => fire("headset_command", { command });
+
 const real: Backend = {
   simulated: false,
   getState: () => invoke("get_state"),
@@ -96,6 +114,8 @@ const real: Backend = {
   getSettings: () => invoke("get_settings"),
   updateSettings: (settings) => fire("update_settings", { settings }),
   setStartWithWindows: (enabled) => invoke("set_start_with_windows", { enabled }),
+  setNoiseShortcut: (enabled) => invoke("set_noise_shortcut", { enabled }),
+  diagnostics: () => invoke("diagnostics"),
   getAccent: () => invoke("get_accent"),
   note: (message) => fire("log_note", { message }),
   findCustomModel: async (headset) => {
@@ -115,6 +135,12 @@ const real: Backend = {
   transport: (control) => fire("transport", { control }),
   setSwitch: (id, on) => fire("set_switch", { id, on }),
   setAutoPowerOff: (choice) => fire("set_auto_power_off", { choice }),
+  startOptimizer: () => ask("start_optimizer"),
+  cancelOptimizer: () => ask("cancel_optimizer"),
+  setAssignment: (key, job) => ask({ set_assignment: { key, function: job } }),
+  connectDevice: (address) => ask({ connect_device: address }),
+  disconnectDevice: (address) => ask({ disconnect_device: address }),
+  selectSource: (address) => ask({ select_source: address }),
   connect: () => fire("connect"),
   disconnect: () => fire("disconnect"),
   powerOff: () => fire("power_off"),
@@ -151,6 +177,15 @@ const CONNECTED: Snapshot = {
   codec: "LDAC",
   // As on a real WH-1000XM3, which cannot be switched off remotely.
   canPowerOff: false,
+  optimizer: { phase: "idle", available: true, seconds: 20, fitMeasured: true, pressure: 10 },
+  assignments: [
+    {
+      key: "custom",
+      button: true,
+      function: "noise_control",
+      options: ["noise_control", "google_assistant", "amazon_alexa"],
+    },
+  ],
 };
 
 // Two newer models, as recordings of real ones show them, to see how the
@@ -183,6 +218,17 @@ const EARBUDS: Snapshot = {
   firmware: "6.1.0",
   codec: "AAC",
   canPowerOff: true,
+  optimizer: null,
+  assignments: [
+    { key: "left", button: false, function: "noise_control", options: ["noise_control", "playback", "volume", "none"] },
+    { key: "right", button: false, function: "playback", options: ["noise_control", "playback", "volume", "none"] },
+  ],
+  devices: [
+    { address: "AA:BB:CC:00:00:01", name: "This PC", kind: "computer", connected: true, source: true },
+    { address: "AA:BB:CC:00:00:02", name: "Pixel 9", kind: "phone", connected: true, source: false },
+    { address: "AA:BB:CC:00:00:03", name: "", kind: "other", connected: false, source: false },
+  ],
+  canSelectSource: true,
 };
 
 const OPEN_EARBUDS: Snapshot = {
@@ -210,6 +256,8 @@ const OPEN_EARBUDS: Snapshot = {
   firmware: "2.0.3",
   codec: "SBC",
   canPowerOff: true,
+  optimizer: null,
+  assignments: [],
 };
 
 // A newer over-ear model, to see the card with a model of its own.
@@ -228,6 +276,19 @@ const NEWER_OVER_EAR: Snapshot = {
   ],
   firmware: "2.3.1",
   canPowerOff: true,
+  optimizer: null,
+  assignments: [
+    {
+      key: "nc_amb",
+      button: true,
+      function: "noise_control",
+      options: ["noise_control", "noise_control_and_quick_access", "quick_access"],
+    },
+  ],
+  devices: [
+    { address: "AA:BB:CC:00:00:01", name: "This PC", kind: "computer", connected: true, source: true },
+    { address: "AA:BB:CC:00:00:04", name: "iPhone", kind: "phone", connected: false, source: false },
+  ],
 };
 
 const PRESET_CURVES: Record<number, [number, number[]]> = {
@@ -256,10 +317,12 @@ function simulate(): Backend & { sim: Simulator } {
     showConnectCard: true,
     lowBatteryAlert: true,
     finish: "black",
+    noiseShortcut: false,
     startWithWindows: false,
     version: "0.2.2",
   };
   let nonce = 0;
+  let optimizerSteps: Array<ReturnType<typeof setTimeout>> = [];
   const stateHandlers = new Set<(s: Snapshot) => void>();
   const showHandlers = new Set<(r: ShowRequest) => void>();
   const hiddenHandlers = new Set<() => void>();
@@ -310,6 +373,15 @@ function simulate(): Backend & { sim: Simulator } {
     setStartWithWindows: async (enabled) => {
       settings = { ...settings, startWithWindows: enabled };
     },
+    setNoiseShortcut: async (enabled) => {
+      settings = { ...settings, noiseShortcut: enabled };
+    },
+    diagnostics: async () =>
+      [
+        `Open Headphones Connect ${settings.version} (simulated)`,
+        `Model: ${snapshot.model ?? "unknown"}, firmware ${snapshot.firmware ?? "unknown"}`,
+        `State: ${snapshot.phase}`,
+      ].join("\n"),
     getAccent: async () => null,
     note: (message) => console.info(message),
     // While developing, models placed in `local/` are served at the site
@@ -358,6 +430,38 @@ function simulate(): Backend & { sim: Simulator } {
     setSwitch: (id, on) =>
       set({ switches: snapshot.switches.map((item) => (item.id === id ? { ...item, on } : item)) }),
     setAutoPowerOff: (autoPowerOff) => set({ autoPowerOff }),
+    // A run of the optimizer, a few seconds for each of its three stages.
+    startOptimizer: () => {
+      const step = (phase: Optimizer["phase"], after: number) =>
+        optimizerSteps.push(
+          setTimeout(() => {
+            if (!snapshot.optimizer) return;
+            const measured = phase === "finished" ? { fitMeasured: true, pressure: 10 } : {};
+            set({ optimizer: { ...snapshot.optimizer, ...measured, phase } });
+          }, after),
+        );
+      step("measuring_fit", 0);
+      step("measuring_pressure", 2500);
+      step("optimizing", 5000);
+      step("finished", 8000);
+    },
+    cancelOptimizer: () => {
+      optimizerSteps.forEach(clearTimeout);
+      optimizerSteps = [];
+      if (snapshot.optimizer) set({ optimizer: { ...snapshot.optimizer, phase: "idle" } });
+    },
+    setAssignment: (key, job) =>
+      set({ assignments: snapshot.assignments.map((item) => (item.key === key ? { ...item, function: job } : item)) }),
+    connectDevice: (address) =>
+      set({ devices: snapshot.devices.map((d) => (d.address === address ? { ...d, connected: true } : d)) }),
+    disconnectDevice: (address) => {
+      const left = snapshot.devices.map((d) => (d.address === address ? { ...d, connected: false, source: false } : d));
+      // The sound moves to a device that is still connected.
+      const next = left.some((d) => d.source) ? null : left.find((d) => d.connected);
+      set({ devices: left.map((d) => (d === next ? { ...d, source: true } : d)) });
+    },
+    selectSource: (address) =>
+      set({ devices: snapshot.devices.map((d) => ({ ...d, source: d.address === address })) }),
     connect: () => {
       set({ pending: "connecting_audio", notice: null });
       setTimeout(() => set({ ...EMPTY_SNAPSHOT, phase: "connecting", deviceName: "WH-1000XM3" }), 900);

@@ -16,6 +16,11 @@ export const GLYPH = {
   previous: "",
   next: "",
   volume: "",
+  computer: "",
+  phone: "",
+  device: "",
+  check: "",
+  copy: "",
 } as const;
 
 export function Glyph({ name, className }: { name: keyof typeof GLYPH; className?: string }) {
