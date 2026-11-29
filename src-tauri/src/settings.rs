@@ -23,11 +23,20 @@ pub struct Settings {
     /// ambient sound. Off until asked for: on some keyboard layouts that
     /// combination types a letter.
     pub noise_shortcut: bool,
+    /// Offer to pair supported headphones that are in pairing mode nearby
+    /// and not yet paired with this PC.
+    pub offer_pairing: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { show_connect_card: true, low_battery_alert: true, finish: Finish::Black, noise_shortcut: false }
+        Settings {
+            show_connect_card: true,
+            low_battery_alert: true,
+            finish: Finish::Black,
+            noise_shortcut: false,
+            offer_pairing: true,
+        }
     }
 }
 
@@ -64,5 +73,6 @@ mod tests {
         assert_eq!(parsed.finish, Finish::Silver);
         assert!(parsed.show_connect_card && parsed.low_battery_alert);
         assert!(!parsed.noise_shortcut);
+        assert!(parsed.offer_pairing);
     }
 }

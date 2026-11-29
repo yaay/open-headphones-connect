@@ -714,6 +714,7 @@ function SettingsPage(props: {
       lowBatteryAlert: next.lowBatteryAlert,
       finish: next.finish,
       noiseShortcut: next.noiseShortcut,
+      offerPairing: next.offerPairing,
     });
   };
 
@@ -766,6 +767,12 @@ function SettingsPage(props: {
           label="Show a card when headphones connect"
           checked={settings.showConnectCard}
           onChange={(showConnectCard) => save({ showConnectCard })}
+        />
+        <Toggle
+          label="Offer to pair new headphones"
+          hint="A card appears when supported headphones nearby are in pairing mode"
+          checked={settings.offerPairing}
+          onChange={(offerPairing) => save({ offerPairing })}
         />
         <Toggle
           label="Warn when the battery reaches 20%"

@@ -14,6 +14,9 @@ Notable changes to Open Headphones Connect, newest first.
 - Mac: a card offers to pair supported headphones that are in pairing mode nearby and not yet
   paired with the Mac. Pair finds them, pairs and connects; "Offer to Pair New Headphones" in the
   menu turns it off. Tried with a WH-1000XM3.
+- Windows: the same card, for Sony headphones in pairing mode nearby that are not yet paired
+  with the PC. "Offer to pair new headphones" in the settings turns it off. Tried with a
+  WH-1000XM3: seven seconds from the card appearing to paired and connected.
 
 ## 0.3.0 (2026-11-29)
 

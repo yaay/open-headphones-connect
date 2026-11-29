@@ -13,6 +13,7 @@ import {
   type ModelSettings,
   type NoiseMode,
   type Optimizer,
+  type PairingOffer,
   type Settings,
   type SettingsView,
   type SwitchId,
@@ -42,6 +43,13 @@ export interface Backend {
   setNoiseShortcut(enabled: boolean): Promise<void>;
   /** What the app knows about the headphones, as text for a problem report. */
   diagnostics(): Promise<string>;
+  /** Headphones nearby that could be paired, if any are on offer. */
+  getPairing(): Promise<PairingOffer | null>;
+  onPairing(handler: (offer: PairingOffer | null) => void): Unsubscribe;
+  /** Pairs with the headphones on offer; the offer then says how it goes. */
+  pairNow(): void;
+  /** Turns the offer down: these headphones are not offered again for now. */
+  declinePairing(): void;
   getAccent(): Promise<Accent | null>;
   /** Writes a line to the app's log file. */
   note(message: string): void;
@@ -116,6 +124,10 @@ const real: Backend = {
   setStartWithWindows: (enabled) => invoke("set_start_with_windows", { enabled }),
   setNoiseShortcut: (enabled) => invoke("set_noise_shortcut", { enabled }),
   diagnostics: () => invoke("diagnostics"),
+  getPairing: () => invoke("pairing_offer"),
+  onPairing: (handler) => subscribe("pairing", handler),
+  pairNow: () => fire("pair_now"),
+  declinePairing: () => fire("decline_pairing"),
   getAccent: () => invoke("get_accent"),
   note: (message) => fire("log_note", { message }),
   findCustomModel: async (headset) => {
@@ -309,6 +321,8 @@ export interface Simulator {
   connected: Snapshot;
   /** Other models to try the panel with. */
   models: Array<[string, Snapshot]>;
+  /** Makes up headphones in pairing mode nearby, which brings up the offer to pair them. */
+  offer(name: string): void;
 }
 
 function simulate(): Backend & { sim: Simulator } {
@@ -318,11 +332,19 @@ function simulate(): Backend & { sim: Simulator } {
     lowBatteryAlert: true,
     finish: "black",
     noiseShortcut: false,
+    offerPairing: true,
     startWithWindows: false,
     version: "0.3.0",
   };
   let nonce = 0;
   let optimizerSteps: Array<ReturnType<typeof setTimeout>> = [];
+  let pairing: PairingOffer | null = null;
+  let pairingSteps: Array<ReturnType<typeof setTimeout>> = [];
+  const pairingHandlers = new Set<(offer: PairingOffer | null) => void>();
+  const setPairing = (next: PairingOffer | null) => {
+    pairing = next;
+    pairingHandlers.forEach((h) => h(next));
+  };
   const stateHandlers = new Set<(s: Snapshot) => void>();
   const showHandlers = new Set<(r: ShowRequest) => void>();
   const hiddenHandlers = new Set<() => void>();
@@ -355,6 +377,12 @@ function simulate(): Backend & { sim: Simulator } {
         ["Earbuds", EARBUDS],
         ["Open earbuds", OPEN_EARBUDS],
       ],
+      offer: (name) => {
+        pairingSteps.forEach(clearTimeout);
+        set({ ...EMPTY_SNAPSHOT, phase: "no_device" });
+        setPairing({ name, stage: "offered", message: null });
+        show("card");
+      },
     },
     getState: async () => snapshot,
     onState: (handler) => add(stateHandlers, handler),
@@ -382,6 +410,38 @@ function simulate(): Backend & { sim: Simulator } {
         `Model: ${snapshot.model ?? "unknown"}, firmware ${snapshot.firmware ?? "unknown"}`,
         `State: ${snapshot.phase}`,
       ].join("\n"),
+    getPairing: async () => pairing,
+    onPairing: (handler) => add(pairingHandlers, handler),
+    // Finding, pairing and connecting, a second or two each. Headphones
+    // whose name ends in "fail" cannot be found, to see what that looks like.
+    pairNow: () => {
+      const name = pairing?.name;
+      if (!name) return;
+      const step = (after: number, run: () => void) => pairingSteps.push(setTimeout(run, after));
+      setPairing({ name, stage: "working", message: "Looking for them…" });
+      if (name.endsWith("fail")) {
+        step(2500, () =>
+          setPairing({
+            name,
+            stage: "failed",
+            message: "Couldn't find them. Check that they are still in pairing mode.",
+          }),
+        );
+        return;
+      }
+      step(1800, () => setPairing({ name, stage: "working", message: "Pairing…" }));
+      step(3200, () => setPairing({ name, stage: "working", message: "Connecting…" }));
+      step(5000, () => {
+        // As in the app: they connect, which brings the connect card, and the offer ends.
+        set({ ...CONNECTED, deviceName: name, model: name, connections: snapshot.connections + 1 });
+        show("card");
+        setPairing(null);
+      });
+    },
+    declinePairing: () => {
+      pairingSteps.forEach(clearTimeout);
+      setPairing(null);
+    },
     getAccent: async () => null,
     note: (message) => console.info(message),
     // While developing, models placed in `local/` are served at the site

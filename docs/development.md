@@ -109,6 +109,7 @@ A debug build has a probe that asks every question directly and prints the raw a
 cd src-tauri
 cargo run -- --probe          # read-only: paired devices, services, every query and its reply
 cargo run -- --probe-write    # the same, then re-sends the noise mode the headset is already in
+cargo run -- --probe-pairing  # what announces pairing mode nearby, then the unpaired devices a search finds
 ```
 
 Starting the app with `OHC_TRACE=1` in the environment writes every message in both directions
@@ -138,6 +139,7 @@ src-tauri/src/          the Windows app
   bluetooth/link.rs     the RFCOMM control socket
   bluetooth/probe.rs    the --probe diagnostic
   bluetooth/audio.rs    connect / disconnect audio
+  pairing.rs            the card that offers to pair headphones in pairing mode nearby
   flyout.rs             window placement and slide-in
   tray.rs               tray icon drawing
   lib.rs                app wiring and commands
