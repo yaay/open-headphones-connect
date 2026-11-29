@@ -39,21 +39,33 @@ yourself: macOS 15 or later, with Rust and Xcode's command-line tools, run `maco
 Pair the headphones in System Settings first. The app then lives in the menu bar: click its
 icon for the panel.
 
+<p align="center">
+  <img src="macos/store/screenshot-4.jpg" alt="The Mac app's panel, opened from the menu bar: noise control, the NC Optimizer, the paired devices and the headphone settings" width="640">
+</p>
+
 ## What it does
 
-- **Connect card** with a 3D model of your headphones, battery level and noise mode whenever
-  they connect
-- **Battery** in the tray icon or the menu bar, with a notification when it runs low (Windows)
-- **Noise control**: noise cancelling, wind noise reduction, ambient sound
+- **Connect card** with a 3D model of your headphones, their battery and the noise mode,
+  whenever they connect. Earbuds show the battery of each bud and of the case
+- **Battery** in the tray icon or the menu bar, with a warning when it runs low (Windows)
+- **Noise control**: noise cancelling, wind noise reduction and ambient sound with its level;
+  on Nothing and CMF, how strong the cancelling is
+- **NC Optimizer** on the WH-1000XM3 and WH-1000XM4, which tunes noise cancelling to how you
+  wear them
+- **Equalizer**: presets, your own curve and Clear Bass
+- **Headphone settings**: DSEE, Speak-to-Chat, touch panel, what the custom button or a tap on
+  an earbud does, connecting to two devices, voice guidance, automatic power-off
+- **Devices** your headphones are paired with: connect or disconnect one, and pick which one
+  the sound comes from
 - **Playback**: volume, play / pause, skip (Windows)
-- **Equalizer** and the headphones' own settings: DSEE, Speak-to-Chat, touch panel, connecting
-  to two devices, voice guidance, automatic power-off
-- **NC Optimizer**, **the custom button** and **the devices** your headphones are connected to,
-  with switching between them
-- **One-click connect / disconnect**, and starting at login; a keyboard shortcut switches the
-  noise mode from anywhere (Ctrl+Alt+A on Windows, ⌥⌘A on the Mac)
+- **A keyboard shortcut** that switches the noise mode from anywhere: Ctrl+Alt+A on Windows,
+  ⌥⌘A on the Mac
+- **One-click connect / disconnect**, power off, and starting at login
 - **Pairing from a card** (Mac): supported headphones in pairing mode nearby, not yet paired
   with the Mac, get a card with a Pair button, as AirPods do
+
+On Windows, the NC Optimizer, the custom button, the devices and the shortcut arrive with the
+version after 0.2.2.
 
 ## Supported headphones
 
@@ -65,6 +77,7 @@ icon for the panel.
 | **ULT WEAR** | ⚠️ Mostly works | The equalizer and the touch panel switch are fixed in 0.2.1, not yet confirmed ([a user's report](https://github.com/yaay/open-headphones-connect/issues/1)) |
 | WH-1000XM5 | ❔ Untested | |
 | WH-1000XM2 | ❔ Untested | |
+| **WF-C510** | ⚠️ Mostly works | Tried on Windows: connects, shows the card and reads every setting; changing settings is not yet confirmed |
 | WF-1000XM5, WF-1000XM4, WF-1000XM3 | ❔ Untested | |
 | LinkBuds, LinkBuds S, Fit, Open, Clip | ❔ Untested | |
 | WH-CH720N, WH-XB900N | ❔ Untested | |
@@ -73,8 +86,9 @@ icon for the panel.
 | CMF Buds 2, Buds, Buds Pro, Headphone Pro | ❔ Untested | Mac only, as above |
 | Headphones from other brands | ❌ Not supported | Sony, Nothing and CMF only |
 
-"Works" means everything in the list above: the connect card, battery, noise control, playback,
-the equalizer and the headphones' settings.
+The Sony rows are for Windows and the Mac alike. "Works" means everything in the list above
+that the model has: the connect card, battery, noise control, the equalizer and the
+headphones' settings.
 
 Is yours untested? Try it anyway, then [tell us how it went](https://github.com/yaay/open-headphones-connect/issues/new?template=headphones-report.yml).
 That is how headphones move up this table.
