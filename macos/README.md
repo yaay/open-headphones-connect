@@ -331,8 +331,10 @@ puts together as Sony or Nothing frames.
   the headphones used last as it starts, and opens the card only once its model is in memory.
   A finish the headphones report (`finishes` in `Card.swift`: so far the orange CMF Buds Pro 2,
   colour 7) tints the model and picks the panel's still, `portrait-<name>-<colour>.png`. `<name>` is the model name in lower
-  case with dashes: `cmf-buds-pro-2`, `headphone-1`, `cmf-headphone-pro`. Models without them get
-  the general ones. `models/blender_usdz.py` says how the Nothing and CMF ones were made.
+  case with dashes: `cmf-buds-pro-2`, `headphone-1`, `cmf-headphone-pro`, `momentum-4`. Models without them get
+  the general ones. A colour can have a 3D file of its own instead, `headphones-<name>-<colour>.usdz`, as
+  the black MOMENTUM 4 (colour 1) does. `models/blender_usdz.py` says how the Nothing, CMF and
+  Sennheiser ones were made.
 - `core/tests/nothing_headset.rs` runs the whole session against a stand-in CMF Buds Pro 2.
 
 Not tried on real hardware yet. Open questions: whether presets 1 and 3 are Voice and More Bass
@@ -341,6 +343,49 @@ CMF Buds 2 and CMF Headphone Pro use (the session asks both ways); and whether e
 "off" as 5. Without a service record the app does not yet try the known channels (15, 16, 28).
 Not done: custom EQ curves, gestures, spatial audio, bass boost, multipoint, and Windows (its
 link would have to hand over raw bytes and look for the same service).
+
+## Sennheiser MOMENTUM 4
+
+The MOMENTUM 4 speaks Qualcomm's GAIA with Sennheiser's own commands, over a serial channel like
+the others (`core/src/protocol/gaia.rs` for the frames, `sennheiser.rs` for the commands; the
+session side is `core/src/session/sennheiser_link.rs`). It was written from MIT- and
+Apache-licensed projects, one of which publishes what real headphones on firmware 3.37.3 and
+3.38.3 sent and took: the tests are made of those frames. The README credits them. The Mac finds
+the channel through its service record (`A2129FF3-081B-4C45-8AFE-469D9C4842EC`).
+
+- Battery and charging, noise control, the equalizer and seven on/off settings, with automatic
+  power-off. `--demo "MOMENTUM 4"` shows made-up ones.
+- Noise control is three things in these headphones: noise cancelling on or off, a level from 0
+  (strongest) to 100 that is the wearer's or, with "adaptive", the headphones' to set, and
+  transparent hearing. The panel's Cancelling, Ambient and Off are made of them, and Strength is
+  adaptive or the level at 0, 50 or 100. They change each other (turning noise cancelling on
+  puts the level at 0 and transparent hearing off; transparent hearing puts it at 100 and, turned
+  off, back), which `sennheiser_link.rs` describes and `core/tests/sennheiser_headset.rs` plays
+  through against a stand-in that does the same.
+- The equalizer has five bands in tenths of a decibel, shown as whole decibels. There is no
+  command for a whole curve: a preset is written band by band, and a fader moved writes its own
+  band, the others keeping their exact gains. Presets are the app's idea, as they are in
+  Sennheiser's: one is in effect when the curve is exactly it. With the headphones' sound mode
+  at neutral the curve is kept but not heard, so the panel shows a flat one.
+- Other Sennheiser models offer the same service and mean other things by the same commands, so
+  the session asks the headphones what they are first and sends nothing else unless the answer
+  starts with `M4AEBT`. Commands near the ones used switch the headphones off, reset them or
+  erase their pairings: `sennheiser::request` makes frames only for the commands the module
+  lists, and a test keeps the known dangerous ones out of that list.
+- The headphones list the service twice, on two channels, and one has been seen to go quiet
+  after a firmware update while still listed: the bridge takes the channels in turn, one each
+  time the link is opened.
+- They announce changes of the battery, noise control, the equalizer and the touch lock once
+  asked to; the other settings they never do, so those are read again every minute.
+
+Not tried on real headphones by this app. `OHC_TRACE=1 macos/run.sh session 20` prints every
+message both ways, which is what a report needs. Open questions: whether firmware after 3.37.3
+takes the noise-cancelling settings as a whole list (tried first) or one at a time (tried if
+that is refused); what firmware 2 does with the equalizer; and whether level 100 is weak noise
+cancelling or nearer to transparency, on which the projects disagree. Not done: anti-wind (a
+third noise setting; writing it resets the level too), a slider for the level, the list of
+paired devices (its commands can erase a pairing on old firmware), sidetone (reading works,
+writing is untried), the codec, renaming, and Windows.
 
 ## The pairing card
 

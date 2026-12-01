@@ -8,8 +8,10 @@ import ServiceManagement
 enum Preference {
     static let connectCard = "show-connect-card"
     static let shortcut = "global-shortcut"
-    /// The model of the headphones last connected, whose 3D file is read as the app starts.
+    /// The model of the headphones last connected and the colour they reported, whose 3D file is
+    /// read as the app starts.
     static let lastModel = "last-model"
+    static let lastColour = "last-colour"
     /// Whether headphones in pairing mode nearby, not yet paired with this Mac, get a card that
     /// offers to pair them.
     static let pairingOffers = "offer-pairing"

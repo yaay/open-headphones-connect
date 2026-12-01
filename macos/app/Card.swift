@@ -29,6 +29,8 @@ struct CardScene: SwiftUI.Scene {
 /// The colours models come in, by the number the headphones report, and the parts of the model's
 /// 3D file that take it: its materials whose names start so. Only colours seen on real headphones
 /// are here; others keep the model's own. portrait.swift draws the matching still for the panel.
+/// A colour that has a 3D file of its own (headphones-<name>-<colour>.usdz, as the black MOMENTUM 4
+/// does) needs no entry here.
 let finishes: [String: (parts: [String], colours: [Int: NSColor])] = [
     // Everything but the metal dial, the dark parts and the charging contacts.
     "CMF Buds Pro 2": (["Case", "Buds"], [7: NSColor(srgbRed: 0.88, green: 0.22, blue: 0.11, alpha: 1)]),  // 7: Orange
@@ -414,7 +416,7 @@ struct HeadphonesView: View {
     var body: some View {
         RealityView { content in
             // Read ahead of the card as a rule (`preload`), so this is a copy made at once.
-            guard let model = await Self.preload(model)?.clone(recursive: true) else { return }
+            guard let model = await Self.preload(model, colour: colour)?.clone(recursive: true) else { return }
             Self.bothSides(model)
             if let name = self.model, let finish = finishes[name], let tint = colour.flatMap({ finish.colours[$0] }) {
                 Self.tint(model, parts: finish.parts, with: tint)
@@ -509,16 +511,17 @@ struct HeadphonesView: View {
         entity.children.forEach(bothSides)
     }
 
-    /// This model's 3D file, or the general one.
-    static func file(for model: String?) -> URL? {
-        resourceName("headphones", for: model).flatMap { Bundle.main.url(forResource: $0, withExtension: "usdz") }
-            ?? Bundle.main.url(forResource: "headphones", withExtension: "usdz")
+    /// This model's 3D file, in this colour where there is one, or the general one.
+    static func file(for model: String?, colour: Int? = nil) -> URL? {
+        let name = resourceName("headphones", for: model)
+        let names = [colour.flatMap { colour in name.map { "\($0)-\(colour)" } }, name, "headphones"]
+        return names.lazy.compactMap { $0.flatMap { Bundle.main.url(forResource: $0, withExtension: "usdz") } }.first
     }
 
     /// Reads the model's file, which can take a second, and keeps it for every card after. Done
     /// before the card opens, so that the card never stands empty while its model loads.
-    @MainActor @discardableResult static func preload(_ model: String?) async -> Entity? {
-        guard let file = file(for: model) else { return nil }
+    @MainActor @discardableResult static func preload(_ model: String?, colour: Int? = nil) async -> Entity? {
+        guard let file = file(for: model, colour: colour) else { return nil }
         if models[file] == nil {
             models[file] = Task { try? await Entity(contentsOf: file) }
         }

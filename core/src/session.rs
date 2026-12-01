@@ -17,8 +17,10 @@ use crate::protocol::{
     Switch, Transport, EQ_MANUAL,
 };
 use crate::protocol::nothing::{self, NcLevel};
+use crate::protocol::{gaia, sennheiser};
 
 mod nothing_link;
+mod sennheiser_link;
 
 const ACK_TIMEOUT: Duration = Duration::from_millis(1000);
 /// How long a question may go unanswered before the next one is asked.
@@ -258,6 +260,8 @@ enum Msg {
     Command(Command),
     Frame(u64, Frame),
     Nothing(u64, nothing::Frame),
+    /// From a MOMENTUM 4.
+    Gaia(u64, gaia::Frame),
     Closed(u64, Option<String>),
 }
 
@@ -337,6 +341,9 @@ fn demo_snapshot(model: &str, connections: u64) -> Snapshot {
     let battery = |level| Some(Battery { level, charging: false });
     if let Some(nothing) = nothing::Model::from_name(model) {
         return nothing_link::demo_snapshot(model, &nothing, connections);
+    }
+    if sennheiser::is_sennheiser_name(model) {
+        return sennheiser_link::demo_snapshot(model, connections);
     }
     let mut snap = Snapshot {
         phase: Phase::Connected,
@@ -435,6 +442,10 @@ fn apply_demo(snap: &mut Snapshot, model: &str, command: Command) {
         Command::SetEqPreset(preset) => {
             if let Some(eq) = snap.eq.as_mut() {
                 eq.preset = preset;
+                // A MOMENTUM 4's preset is a curve, which its faders show.
+                if let Some(curve) = sennheiser_link::demo_curve(preset).filter(|_| sennheiser::is_sennheiser_name(model)) {
+                    eq.bands = curve;
+                }
             }
         }
         Command::SetEqBands { clear_bass, bands } => {
@@ -599,8 +610,16 @@ fn switch_command(conn: &Conn, id: Switch, on: bool) -> Option<(u8, Vec<u8>)> {
             TYPE_DATA_MDR_NO2,
             v2::set_voice_guidance(link.caps.voice_guidance?, on, link.voice_language),
         ),
-        // Nothing's only.
-        (_, Switch::LowLatency) => return None,
+        // Nothing's and Sennheiser's only.
+        (
+            _,
+            Switch::LowLatency
+            | Switch::OnHeadDetection
+            | Switch::AutoAnswer
+            | Switch::ComfortCall
+            | Switch::BassBoost
+            | Switch::Podcast,
+        ) => return None,
     })
 }
 
@@ -725,7 +744,13 @@ impl Session {
             }
             if failures >= 3 {
                 let name = self.snap.device_name.as_deref().unwrap_or_default();
-                let app = if nothing::is_nothing_name(name) { "Nothing X" } else { "Sony" };
+                let app = if nothing::is_nothing_name(name) {
+                    "Nothing X"
+                } else if sennheiser::is_sennheiser_name(name) {
+                    "Smart Control"
+                } else {
+                    "Sony"
+                };
                 self.snap.notice = Some(format!(
                     "Connected for audio, but the headphones aren't answering control requests. \
                      Close the {app} app on other devices, or turn the headphones off and on."
@@ -792,8 +817,10 @@ impl Session {
     // ----- a live link -----------------------------------------------------
 
     fn serve(&mut self, link: Box<dyn Link>, generation: Generation) -> String {
-        if generation == Generation::Nothing {
-            return self.serve_nothing(link);
+        match generation {
+            Generation::Nothing => return self.serve_nothing(link),
+            Generation::Sennheiser => return self.serve_sennheiser(link),
+            Generation::V1 | Generation::V2 => {}
         }
         self.next_link_id += 1;
         let id = self.next_link_id;
@@ -836,7 +863,7 @@ impl Session {
                     ..V1Link::default()
                 }),
                 Generation::V2 => Dialect::V2(V2Link::default()),
-                Generation::Nothing => unreachable!("served by serve_nothing"),
+                Generation::Nothing | Generation::Sennheiser => unreachable!("served by a link of their own"),
             },
         };
         self.queue.clear();
