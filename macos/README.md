@@ -331,8 +331,10 @@ puts together as Sony or Nothing frames.
   the headphones used last as it starts, and opens the card only once its model is in memory.
   A finish the headphones report (`finishes` in `Card.swift`: so far the orange CMF Buds Pro 2,
   colour 7) tints the model and picks the panel's still, `portrait-<name>-<colour>.png`. `<name>` is the model name in lower
-  case with dashes: `cmf-buds-pro-2`, `headphone-1`, `cmf-headphone-pro`. Models without them get
-  the general ones. `models/blender_usdz.py` says how the Nothing and CMF ones were made.
+  case with dashes: `cmf-buds-pro-2`, `headphone-1`, `cmf-headphone-pro`, `momentum-4`. Models without them get
+  the general ones. A colour can have a 3D file of its own instead, `headphones-<name>-<colour>.usdz`, as
+  the black MOMENTUM 4 (colour 1) does. `models/blender_usdz.py` says how the Nothing, CMF and
+  Sennheiser ones were made.
 - `core/tests/nothing_headset.rs` runs the whole session against a stand-in CMF Buds Pro 2.
 
 Not tried on real hardware yet. Open questions: whether presets 1 and 3 are Voice and More Bass

@@ -108,7 +108,11 @@ by Plutoberth, [Sony Tray](https://github.com/abhiinhii/sony-tray) by abhiinhii,
 [SonyHeadphonesClient](https://github.com/mos9527/SonyHeadphonesClient) by mos9527, Amr Satrio
 and contributors. The WH-1000XM5 on the connect card is the 3D model
 [Sony Wh-1000xm5](https://sketchfab.com/3d-models/sony-wh-1000xm5-5d8aea0a780b49fa89c9c205912414e3) by Zalaneke, used under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The MOMENTUM 4 on the Mac's connect card is
+[Sennheiser Momentum 4 Headphones](https://sketchfab.com/3d-models/sennheiser-momentum-4-headphones-e2c062c5040843a7b73ae39d14a780b5)
+by Virtuon, and a black pair is
+[Sennheiser Momentum 4 headphones (edited)](https://sketchfab.com/3d-models/sennheiser-momentum-4-headphones-edited-feba2f8590d54700b24bd68d78848e6e)
+by V0ID_01; both made smaller and used under the same licence.
 
 Nothing and CMF support is written from what these MIT-licensed projects found on real
 hardware: [something-x](https://github.com/SoaOaoS/something-x),

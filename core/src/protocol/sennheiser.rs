@@ -120,6 +120,15 @@ pub fn is_momentum_4(model_id: &str) -> bool {
     model_id.split(' ').next() == Some("M4AEBT")
 }
 
+/// The number the app's pictures of a black pair go by.
+pub const BLACK: u8 = 1;
+
+/// The finish in what the headphones call themselves. Black is the only one a recording shows;
+/// the others are `None` until their names are known, and keep the model's own colour.
+pub fn colour(model_id: &str) -> Option<u8> {
+    model_id.split(' ').nth(1).is_some_and(|finish| finish.eq_ignore_ascii_case("black")).then_some(BLACK)
+}
+
 /// Three numbers of two bytes each: `3.37.3`.
 pub fn firmware(payload: &[u8]) -> Option<String> {
     let part = |at: usize| Some(u16::from_be_bytes([*payload.get(at)?, *payload.get(at + 1)?]));
@@ -267,6 +276,7 @@ mod tests {
         let id = model_id(&hex("4D 34 41 45 42 54 20 42 6C 61 63 6B 00"));
         assert_eq!(id, "M4AEBT Black");
         assert!(is_momentum_4(&id));
+        assert_eq!((colour(&id), colour("M4AEBT White"), colour("M4AEBT")), (Some(BLACK), None, None));
         // The MOMENTUM 5 and the ACCENTUM offer the same service and other commands.
         assert!(!is_momentum_4("M5AEBT Black"));
         assert!(!is_momentum_4("ACAEBT SE"));

@@ -174,6 +174,8 @@ impl Session {
         if !sennheiser::is_momentum_4(&id) {
             return Err(LinkError::Closed(format!("these headphones say they are \"{id}\", not a MOMENTUM 4")));
         }
+        // Before the card appears, which shows the headphones in their colour.
+        self.snap.colour = sennheiser::colour(&id);
         self.sennheiser_ask(conn, command::GET_FIRMWARE, &[])?;
         self.sennheiser_read_battery(conn)?;
         self.sennheiser_read_noise(conn)
@@ -545,6 +547,7 @@ pub(super) fn demo_snapshot(name: &str, connections: u64) -> Snapshot {
         phase: Phase::Connected,
         device_name: Some(name.into()),
         model: Some(sennheiser::MODEL_NAME.into()),
+        colour: Some(sennheiser::BLACK),
         battery: Batteries { single: Some(Battery { level: 80, charging: false }), ..Batteries::default() },
         noise: Some(NoiseState { mode: NoiseMode::NoiseCancelling, ambient_level: 0, focus_on_voice: false }),
         noise_modes: vec![NoiseMode::NoiseCancelling, NoiseMode::Ambient, NoiseMode::Off],

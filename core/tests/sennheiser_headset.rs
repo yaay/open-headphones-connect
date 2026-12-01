@@ -289,6 +289,7 @@ fn stand_in_momentum_4_connects_reports_and_takes_settings() {
         s.phase == Phase::Connected && s.eq.is_some() && s.switches.len() == 7 && s.auto_power_off.is_some()
     });
     assert_eq!(last.model.as_deref(), Some("MOMENTUM 4"));
+    assert_eq!(last.colour, Some(1), "M4AEBT Black");
     assert_eq!(last.firmware.as_deref(), Some("3.37.3"));
     assert_eq!(last.connections, 1);
     assert_eq!(last.battery.single, Some(Battery { level: 70, charging: false }));

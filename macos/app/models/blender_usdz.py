@@ -10,6 +10,20 @@
 #                                     # the lid open and both buds out, 7.3 s into its animation
 #     … -- model.blend headphones-headphone-1.usdz 0 2500
 #
+# The MOMENTUM 4 is "Sennheiser Momentum 4 Headphones" by Virtuon (CC BY 4.0, credited in the
+# README). Its FBX was first saved as a .blend, turned a quarter turn about the vertical to face
+# forward, with its four textures made 1024 pixels wide (`sips -Z 1024`) and packed in:
+#
+#     … -- momentum-4.blend headphones-momentum-4.usdz 0
+#
+# A black pair gets "Sennheiser Momentum 4 headphones (edited)" by V0ID_01 (CC BY 4.0, credited
+# likewise), made the same way: half a turn, and its four textures, which its FBX does not name,
+# joined to its one material by hand:
+#
+#     … -- momentum-4-black.blend headphones-momentum-4-1.usdz 0
+#
+# with `swift macos/app/models/portrait.swift momentum-4-1` for its still.
+#
 # Then `swift macos/app/models/portrait.swift cmf-buds-pro-2` (and headphone-1) draws the panel's
 # still of each.
 import sys
