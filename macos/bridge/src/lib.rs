@@ -97,6 +97,7 @@ impl Headset for MacHeadset {
             1 => Generation::V1,
             2 => Generation::V2,
             3 => Generation::Nothing,
+            4 => Generation::Sennheiser,
             other => return Err(format!("The control channel speaks an unknown generation ({other})")),
         };
         Ok((Box::new(link), generation))
@@ -210,7 +211,9 @@ pub unsafe extern "C" fn ohc_send(command_json: *const c_char) -> bool {
 #[no_mangle]
 pub unsafe extern "C" fn ohc_is_headset_name(name: *const c_char) -> bool {
     let name = CStr::from_ptr(name).to_string_lossy();
-    generation_from_name(&name).is_some() || ohc_core::protocol::nothing::is_nothing_name(&name)
+    generation_from_name(&name).is_some()
+        || ohc_core::protocol::nothing::is_nothing_name(&name)
+        || ohc_core::protocol::sennheiser::is_sennheiser_name(&name)
 }
 
 /// # Safety

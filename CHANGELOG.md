@@ -4,6 +4,11 @@ Notable changes to Open Headphones Connect, newest first.
 
 ## Unreleased
 
+- Mac: the Sennheiser MOMENTUM 4: battery, noise cancelling with its strength (high, mid, low,
+  adaptive), transparent hearing, the five-band equalizer with Sennheiser's presets, Bass Boost,
+  Podcast mode, pausing when taken off, on-head detection, answering calls when put on, Comfort
+  Call, the touch panel and automatic power-off. Written from other projects' recordings of real
+  headphones; not yet tried on a pair by this app, so reports are welcome.
 - Mac: Nothing and CMF earbuds and headphones (Ear, Headphone (1), CMF Buds and others): battery
   for each earbud and the case, noise cancelling with its strength (high, mid, low, adaptive),
   transparency, EQ presets, in-ear detection and low-latency mode. Not yet tried on real

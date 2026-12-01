@@ -21,7 +21,7 @@ typedef struct OhcBluetooth {
     // Asked about once a second.
     bool (*headset_is_connected)(void *headset);
     // Opens the control channel, and says which protocol it speaks: Sony's first or second
-    // generation (1 or 2), or Nothing's (3).
+    // generation (1 or 2), Nothing's (3) or Sennheiser's (4).
     // From then until link_close, what arrives goes to ohc_link_received and the end of the
     // channel to ohc_link_closed, both with this `inbox`.
     char *(*headset_open)(void *headset, const void *inbox, void **link, uint8_t *generation);
@@ -51,7 +51,8 @@ void ohc_start_demo(const char *model, void (*on_snapshot)(const char *json));
 // of `Command` in core/src/session.rs. False if it is not one, or the session has not started.
 bool ohc_send(const char *command_json);
 
-// Whether a Bluetooth device of this name is a Sony, Nothing or CMF headset.
+// Whether a Bluetooth device of this name is a Sony, Nothing or CMF headset, or a Sennheiser
+// MOMENTUM 4.
 bool ohc_is_headset_name(const char *name);
 
 // Bytes that arrived on a control channel, in order. Always from the same thread.
