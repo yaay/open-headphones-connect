@@ -1,6 +1,6 @@
 [package]
 name = "open-headphones-connect"
-version = "0.3.0"
+version = "0.4.0"
 description = "Unofficial companion for Sony headphones on Windows"
 authors = ["Open Headphones Connect contributors"]
 edition = "2021"

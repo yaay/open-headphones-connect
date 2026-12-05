@@ -2,7 +2,7 @@
 
 Notable changes to Open Headphones Connect, newest first.
 
-## Unreleased
+## 0.4.0 (2026-12-05)
 
 - Mac: the Sennheiser MOMENTUM 4: battery, noise cancelling with its strength (high, mid, low,
   adaptive), transparent hearing, the five-band equalizer with Sennheiser's presets, Bass Boost,
