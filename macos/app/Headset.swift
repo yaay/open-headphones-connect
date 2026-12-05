@@ -229,7 +229,8 @@ final class Headset {
     func selectSource(_ address: String) { send(["select_source": address]) }
 }
 
-// The names below are Sony's, by the ids the headphones use. src/types.ts has the same tables.
+// The names below are Sony's, by the ids the headphones use, with the on/off settings of other
+// makes added. src/types.ts has the same tables.
 
 /// What each on/off setting is called, and what it does.
 let switchInfo: [String: (label: String, hint: String)] = [
@@ -241,6 +242,11 @@ let switchInfo: [String: (label: String, hint: String)] = [
     "sidetone": ("Hear your voice on calls", "Plays your own voice back while you talk"),
     "voice_guidance": ("Voice guidance", "Spoken prompts for power, battery and pairing"),
     "low_latency": ("Low latency", "Less delay for games and video"),
+    "on_head_detection": ("On-head detection", "Lets the headphones tell when you are wearing them"),
+    "auto_answer": ("Answer calls when put on", "Putting the headphones on takes an incoming call"),
+    "comfort_call": ("Comfort Call", "Sennheiser's setting for a more natural sound on calls"),
+    "bass_boost": ("Bass Boost", "More low end, on top of the equalizer"),
+    "podcast": ("Podcast mode", "Makes speech clearer, in place of the equalizer"),
 ]
 
 /// What to call a noise-cancelling strength.

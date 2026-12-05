@@ -162,7 +162,10 @@ private final class Link: NSObject, IOBluetoothRFCOMMChannelDelegate {
         (1, "96CC203E-5068-46AD-B32D-E316F5E069BA"),  // WH-1000XM3 generation
         (2, "956C7B26-D49A-4BA8-B03F-B17D393CB6E2"),  // XM5 generation
         (3, "AEAC4A03-DFF5-498F-843A-34487CF133EB"),  // Nothing and CMF
+        (4, "A2129FF3-081B-4C45-8AFE-469D9C4842EC"),  // Sennheiser MOMENTUM 4
     ]
+    /// How many channels have been opened, for taking turns among a service's channels.
+    private static var opens = 0
 
     private let inbox: UnsafeRawPointer
     private let opened = Report()
@@ -173,16 +176,24 @@ private final class Link: NSObject, IOBluetoothRFCOMMChannelDelegate {
         self.inbox = inbox
     }
 
-    /// Which control service macOS has a record of for this headset, and its channel.
+    /// Which control service macOS has a record of for this headset, and its channel. A
+    /// MOMENTUM 4 lists its service twice, on two channels, and after a firmware update one of
+    /// them has been seen to go quiet: so the channels are tried in turn, one each time the link
+    /// is opened, and the session gives up a channel that does not answer.
     private static func service(of device: IOBluetoothDevice) -> (generation: UInt8, channel: BluetoothRFCOMMChannelID)? {
+        func channel(of record: IOBluetoothSDPServiceRecord) -> BluetoothRFCOMMChannelID? {
+            var channel: BluetoothRFCOMMChannelID = 0
+            return record.getRFCOMMChannelID(&channel) == kIOReturnSuccess ? channel : nil
+        }
         for service in services {
             var bytes = [UInt8](repeating: 0, count: 16)
             NSUUID(uuidString: service.uuid)!.getBytes(&bytes)
-            var channel: BluetoothRFCOMMChannelID = 0
-            if let record = device.getServiceRecord(for: IOBluetoothSDPUUID(bytes: bytes, length: 16)),
-               record.getRFCOMMChannelID(&channel) == kIOReturnSuccess {
-                return (service.generation, channel)
-            }
+            let uuid = IOBluetoothSDPUUID(bytes: bytes, length: 16)
+            guard let first = device.getServiceRecord(for: uuid).flatMap(channel) else { continue }
+            let records = device.services as? [IOBluetoothSDPServiceRecord] ?? []
+            let others = records.filter { $0.hasService(from: [uuid]) }.compactMap(channel).filter { $0 != first }
+            let channels = [first] + others
+            return (service.generation, channels[opens % channels.count])
         }
         return nil
     }
@@ -201,6 +212,7 @@ private final class Link: NSObject, IOBluetoothRFCOMMChannelDelegate {
             return .failure(Failure(message: "The headphones do not offer a control service this app knows"))
         }
 
+        opens += 1
         let link = Link(inbox: inbox)
         let started = onMain {
             device.openRFCOMMChannelAsync(&link.channel, withChannelID: found.channel, delegate: link)

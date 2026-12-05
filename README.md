@@ -1,7 +1,8 @@
 # Open Headphones Connect
 
 An unofficial, open-source companion for Sony headphones on Windows 11 and macOS, and on the Mac
-for Nothing and CMF earbuds and headphones too. Not made by or affiliated with Sony or Nothing.
+for Nothing and CMF earbuds and headphones and the Sennheiser MOMENTUM 4 too. Not made by or
+affiliated with Sony, Nothing or Sennheiser.
 
 [![Build](https://github.com/yaay/open-headphones-connect/actions/workflows/ci.yml/badge.svg)](https://github.com/yaay/open-headphones-connect/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/yaay/open-headphones-connect)](https://github.com/yaay/open-headphones-connect/releases/latest)
@@ -49,7 +50,7 @@ icon for the panel.
   whenever they connect. Earbuds show the battery of each bud and of the case
 - **Battery** in the tray icon or the menu bar, with a warning when it runs low (Windows)
 - **Noise control**: noise cancelling, wind noise reduction and ambient sound with its level;
-  on Nothing and CMF, how strong the cancelling is
+  on Nothing, CMF and the MOMENTUM 4, how strong the cancelling is
 - **NC Optimizer** on the WH-1000XM3 and WH-1000XM4, which tunes noise cancelling to how you
   wear them
 - **Equalizer**: presets, your own curve and Clear Bass
@@ -82,7 +83,8 @@ icon for the panel.
 | Nothing Ear (1), (2), (3), (a), Ear; Headphone (1) | ❔ Untested | Mac only: battery, noise control with its strength, EQ presets, in-ear detection, low latency |
 | **CMF Buds Pro 2** | ⚠️ Mostly works | Mac only. Tried on real earbuds: battery for each bud, noise control and its strength, pausing when taken off, their colour on the card; the EQ presets and the two switches are not yet confirmed |
 | CMF Buds 2, Buds, Buds Pro, Headphone Pro | ❔ Untested | Mac only, as above |
-| Headphones from other brands | ❌ Not supported | Sony, Nothing and CMF only |
+| Sennheiser MOMENTUM 4 | ❔ Untested | Mac only: battery, noise cancelling with its strength, transparent hearing, the five-band equalizer with Sennheiser's presets, Bass Boost, Podcast mode, pausing when taken off, on-head detection, the call settings, the touch panel and automatic power-off. Written from other projects' recordings of real headphones (firmware 3.37.3 and 3.38.3); this app has not been tried on a pair yet |
+| Headphones from other brands | ❌ Not supported | Sony, Nothing, CMF and the Sennheiser MOMENTUM 4 only |
 
 The Sony rows are for Windows and the Mac alike. "Works" means everything in the list above
 that the model has: the connect card, battery, noise control, the equalizer and the
@@ -106,7 +108,11 @@ by Plutoberth, [Sony Tray](https://github.com/abhiinhii/sony-tray) by abhiinhii,
 [SonyHeadphonesClient](https://github.com/mos9527/SonyHeadphonesClient) by mos9527, Amr Satrio
 and contributors. The WH-1000XM5 on the connect card is the 3D model
 [Sony Wh-1000xm5](https://sketchfab.com/3d-models/sony-wh-1000xm5-5d8aea0a780b49fa89c9c205912414e3) by Zalaneke, used under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The MOMENTUM 4 on the Mac's connect card is
+[Sennheiser Momentum 4 Headphones](https://sketchfab.com/3d-models/sennheiser-momentum-4-headphones-e2c062c5040843a7b73ae39d14a780b5)
+by Virtuon, and a black pair is
+[Sennheiser Momentum 4 headphones (edited)](https://sketchfab.com/3d-models/sennheiser-momentum-4-headphones-edited-feba2f8590d54700b24bd68d78848e6e)
+by V0ID_01; both made smaller and used under the same licence.
 
 Nothing and CMF support is written from what these MIT-licensed projects found on real
 hardware: [something-x](https://github.com/SoaOaoS/something-x),
@@ -116,8 +122,17 @@ hardware: [something-x](https://github.com/SoaOaoS/something-x),
 [nothing-headphone-cli](https://github.com/LikelyLucid/nothing-headphone-cli) and
 [nothing_helper](https://github.com/Kuksenok-i-s/nothing_helper).
 
+Sennheiser MOMENTUM 4 support is written from what these projects found on real headphones:
+[momentum-control](https://github.com/Ariazonaa/momentum-control), whose published recordings
+the tests are made of, [momentum-menu](https://github.com/agrmohit/momentum-menu),
+[m4-companion](https://github.com/Zhengyang-Liu/m4-companion),
+[momentum4-control](https://github.com/f3Y0/momentum4-control) and
+[momentum-control-macos](https://github.com/arjun1194/momentum-control-macos) (all MIT), and
+[omarchy-momentumctl](https://github.com/timmo001/omarchy-momentumctl) (Apache-2.0).
+
 The Nothing Headphone (1) model on the Mac's connect card is by
 [Mehdi](https://www.instagram.com/mhdy.3d6/), used with his permission.
 
 MIT licensed, apart from that model; see [LICENSE](LICENSE). Sony and its product names are trademarks of Sony Group
-Corporation, used here only to say what this software works with.
+Corporation, and Nothing's, CMF's and Sennheiser's are their owners', used here only to say what
+this software works with.

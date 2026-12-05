@@ -8,22 +8,27 @@
 //! Both were filled out from libmdr in mos9527/SonyHeadphonesClient.
 //!
 //! [`nothing`] is the protocol of Nothing and CMF earbuds and headphones, which has nothing to
-//! do with Sony's.
+//! do with Sony's. Neither has [`sennheiser`], the MOMENTUM 4's, which travels in [`gaia`] frames.
 
 pub mod framing;
+pub mod gaia;
 pub mod nothing;
+pub mod sennheiser;
 pub mod v1;
 pub mod v2;
 
 use serde::{Deserialize, Serialize};
 
-/// Which protocol the control channel speaks: one of Sony's two command tables, or Nothing's.
+/// Which protocol the control channel speaks: one of Sony's two command tables, Nothing's or
+/// Sennheiser's.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Generation {
     V1,
     V2,
     /// Nothing and CMF earbuds and headphones, which speak a protocol of their own.
     Nothing,
+    /// Sennheiser's MOMENTUM 4, which speaks Qualcomm's GAIA with Sennheiser's own commands.
+    Sennheiser,
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
@@ -86,6 +91,16 @@ pub enum Switch {
     VoiceGuidance,
     /// Less delay between picture and sound, for games and video.
     LowLatency,
+    /// The sensor that tells whether the headphones are being worn. Pausing when they are
+    /// taken off and answering calls when they are put on both go by it.
+    OnHeadDetection,
+    /// Answering a call by putting the headphones on.
+    AutoAnswer,
+    /// Sennheiser's Comfort Call.
+    ComfortCall,
+    BassBoost,
+    /// Sennheiser's Podcast mode, which makes speech clearer in place of the equalizer.
+    Podcast,
 }
 
 impl Switch {
